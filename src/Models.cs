@@ -138,6 +138,7 @@ namespace TimePulse
 
         public bool AlwaysOnTop { get; set; } = true;
         public bool StartMinimized { get; set; }
+        public bool LastWindowVisible { get; set; } = true;
         public bool Use24HourClock { get; set; } = true;
         public bool ShowSeconds { get; set; }
         public string ClockLayout { get; set; } = "Grid"; // "Grid" | "Rows"

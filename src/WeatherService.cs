@@ -18,6 +18,7 @@ namespace TimePulse
     {
         private static readonly TimeSpan StaleTtl = TimeSpan.FromHours(6);
         private readonly HttpClient _http;
+        private readonly SemaphoreSlim _refreshLock = new SemaphoreSlim(1, 1);
         private readonly Dictionary<string, ZoneWeatherSnapshot> _cache =
             new Dictionary<string, ZoneWeatherSnapshot>(StringComparer.OrdinalIgnoreCase);
         private readonly object _lock = new object();
@@ -50,6 +51,7 @@ namespace TimePulse
 
         public async Task<bool> RefreshZonesAsync(IReadOnlyList<TimeZoneSlot> slots, CancellationToken ct)
         {
+            if (_disposed) return false;
             var targets = slots
                 .Where(s => s.Latitude.HasValue && s.Longitude.HasValue)
                 .Select(s => (Slot: s, Key: MakeSlotKey(s.Latitude!.Value, s.Longitude!.Value)))
@@ -59,15 +61,20 @@ namespace TimePulse
 
             if (targets.Count == 0) return false;
 
-            string lats = string.Join(",", targets.Select(t => t.Slot.Latitude!.Value.ToString("F4", CultureInfo.InvariantCulture)));
-            string lons = string.Join(",", targets.Select(t => t.Slot.Longitude!.Value.ToString("F4", CultureInfo.InvariantCulture)));
-            string url =
-                $"https://api.open-meteo.com/v1/forecast?latitude={lats}&longitude={lons}" +
-                "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
-                "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
-
+            bool entered = false;
             try
             {
+                await _refreshLock.WaitAsync(ct).ConfigureAwait(false);
+                entered = true;
+                if (_disposed) return false;
+
+                string lats = string.Join(",", targets.Select(t => t.Slot.Latitude!.Value.ToString("F4", CultureInfo.InvariantCulture)));
+                string lons = string.Join(",", targets.Select(t => t.Slot.Longitude!.Value.ToString("F4", CultureInfo.InvariantCulture)));
+                string url =
+                    $"https://api.open-meteo.com/v1/forecast?latitude={lats}&longitude={lons}" +
+                    "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
+                    "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
+
                 using var resp = await _http.GetAsync(url, ct).ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode) return false;
                 string json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -85,6 +92,13 @@ namespace TimePulse
             catch
             {
                 return false;
+            }
+            finally
+            {
+                if (entered && !_disposed)
+                {
+                    try { _refreshLock.Release(); } catch { }
+                }
             }
         }
 
@@ -292,6 +306,7 @@ namespace TimePulse
             if (_disposed) return;
             _disposed = true;
             _http.Dispose();
+            _refreshLock.Dispose();
         }
     }
 }

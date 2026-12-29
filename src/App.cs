@@ -148,12 +148,29 @@ namespace TimePulse
             Check(snapDone.Status == TimerStatus.Done && snapDone.RemainingSeconds == 0 && snapDone.OvertimeSeconds == 5,
                 "Drift-free timer transitions to Done and tracks overtime accurately");
 
-            // 7. PCM WAV header integrity
+            // 7. PCM WAV header integrity across all chime modes & safe Stop()
             byte[] wav = ChimeSynthesizer.GenerateWav("Chime");
-            bool wavOk = wav.Length > 44
+            byte[] wavBell = ChimeSynthesizer.GenerateWav("Bell");
+            byte[] wavPulse = ChimeSynthesizer.GenerateWav("Pulse");
+            ChimeSynthesizer.Stop();
+            bool wavOk = wav.Length > 44 && wavBell.Length > 44 && wavPulse.Length > 44
                 && wav[0] == (byte)'R' && wav[1] == (byte)'I' && wav[2] == (byte)'F' && wav[3] == (byte)'F'
                 && wav[8] == (byte)'W' && wav[9] == (byte)'A' && wav[10] == (byte)'V' && wav[11] == (byte)'E';
-            Check(wavOk, "ChimeSynthesizer produces valid in-memory RIFF/WAVE PCM buffer");
+            Check(wavOk, "ChimeSynthesizer produces valid RIFF/WAVE PCM buffers (Chime/Bell/Pulse) and stops safely");
+
+            // 7b. Midnight day-rollover zone signature detection (Bangkok crosses midnight at 17:00 UTC)
+            var zones = new List<TimeZoneSlot> { ber, bkk, sfo };
+            string sigBefore = MainWindow.ComputeZoneMetaSignature(new DateTimeOffset(2026, 12, 29, 16, 59, 0, TimeSpan.Zero), zones);
+            string sigAfter = MainWindow.ComputeZoneMetaSignature(new DateTimeOffset(2026, 12, 29, 17, 1, 0, TimeSpan.Zero), zones);
+            Check(!string.Equals(sigBefore, sigAfter, StringComparison.Ordinal) && sigAfter.Contains("+1d"),
+                "Zone metadata signature detects Bangkok midnight rollover (+1d)");
+
+            // 7c. StartMinimized & LastWindowVisible startup visibility truth table
+            bool visOk = MainWindow.ComputeShouldStartMinimized(startMinimized: true, lastWindowVisible: true)
+                      && MainWindow.ComputeShouldStartMinimized(startMinimized: true, lastWindowVisible: false)
+                      && !MainWindow.ComputeShouldStartMinimized(startMinimized: false, lastWindowVisible: true)
+                      && MainWindow.ComputeShouldStartMinimized(startMinimized: false, lastWindowVisible: false);
+            Check(visOk, "StartMinimized & LastWindowVisible startup visibility logic matches suite contract");
 
             // 8. SettingsManager.Normalize invariants
             var badSettings = new WidgetSettings
@@ -162,14 +179,18 @@ namespace TimePulse
                 CustomHeightDip = 50,
                 ClockLayout = "bogus",
                 TemperatureUnit = "K",
+                LastWindowVisible = false,
                 TimeZones = new List<TimeZoneSlot>(),
                 TimerPresets = new List<TimerPreset>()
             };
             SettingsManager.Normalize(badSettings);
+            var deepPreset = badSettings.TimerPresets.Find(p => p.Id == "deep45");
             Check(badSettings.WidthDip == 760.0 && badSettings.CustomHeightDip == null
                   && badSettings.ClockLayout == "Grid" && badSettings.TemperatureUnit == "C"
-                  && badSettings.TimeZones.Count == 3 && badSettings.TimerPresets.Count == 4,
-                "SettingsManager.Normalize enforces bounds, 3 zones, and 4 default presets");
+                  && !badSettings.LastWindowVisible
+                  && badSettings.TimeZones.Count == 3 && badSettings.TimerPresets.Count == 4
+                  && deepPreset != null && deepPreset.BreakSeconds == 600 && deepPreset.Cycles == 2,
+                "SettingsManager.Normalize enforces bounds, preserves LastWindowVisible, 3 zones, and 4 default presets");
 
             // 9. Live WPF Settings locked-height & outer ScrollBar layout verification
             var (uiFailures, uiReport) = MainWindow.RunWpfLayoutSelfTest();

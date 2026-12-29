@@ -56,8 +56,14 @@ namespace TimePulse
         private bool _settingsOpen;
         private double _lockedMainHeightDip = 266.0;
         private bool _allowClose;
+        private bool _nativeInitialized;
         private bool _backgroundServicesStarted;
         private bool _pulsePhase;
+        private int _tickCounter;
+        private string _lastZoneMetaSignature = string.Empty;
+        private string _lastRenderSignature = string.Empty;
+        private TrayIconVisualState? _lastTrayState;
+        private string _lastTrayTooltip = string.Empty;
 
         private CancellationTokenSource _weatherCts = new CancellationTokenSource();
         private CancellationTokenSource? _geoCts;
@@ -212,7 +218,11 @@ namespace TimePulse
 
         #endregion
 
-        public bool ShouldStartMinimized => _settings.StartMinimized;
+        internal static bool ComputeShouldStartMinimized(bool startMinimized, bool lastWindowVisible) =>
+            startMinimized || !lastWindowVisible;
+
+        public bool ShouldStartMinimized =>
+            ComputeShouldStartMinimized(_settings.StartMinimized, _settings.LastWindowVisible);
 
         public MainWindow() : this(isSelfTest: false) { }
 
@@ -289,8 +299,14 @@ namespace TimePulse
 
         public void StartHiddenInTray()
         {
+            EnsureNativeWindowInitialized();
             EnsureBackgroundServicesStarted();
             Visibility = Visibility.Hidden;
+            if (!_isSelfTest && _settings.LastWindowVisible)
+            {
+                _settings.LastWindowVisible = false;
+                SettingsManager.Save(_settings);
+            }
         }
 
         public void BringToFront()
@@ -302,6 +318,11 @@ namespace TimePulse
             if (wasHidden) RestorePositionAndMonitorScale();
             Activate();
             ClampToActiveMonitorWorkArea();
+            if (!_isSelfTest && !_settings.LastWindowVisible)
+            {
+                _settings.LastWindowVisible = true;
+                SettingsManager.Save(_settings);
+            }
         }
 
         public void ToggleVisibility()
@@ -313,14 +334,23 @@ namespace TimePulse
         private void HideToTray()
         {
             SavePhysicalPosition();
+            if (!_isSelfTest)
+            {
+                _settings.LastWindowVisible = false;
+                SettingsManager.Save(_settings);
+            }
             Hide();
         }
 
         public void PrepareShutdown()
         {
             _allowClose = true;
-            SavePhysicalPosition();
-            SettingsManager.Save(_settings);
+            if (!_isSelfTest)
+            {
+                _settings.LastWindowVisible = Visibility == Visibility.Visible;
+                SavePhysicalPosition();
+                SettingsManager.Save(_settings);
+            }
             CleanupResources();
         }
 
@@ -336,6 +366,12 @@ namespace TimePulse
             SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            if (_wndSource != null)
+            {
+                try { _wndSource.RemoveHook(WndProc); } catch { }
+                _wndSource = null;
+            }
+            ChimeSynthesizer.Stop();
             _hotkeys.Dispose();
             _tray?.Dispose();
             _weather.Dispose();
@@ -352,8 +388,14 @@ namespace TimePulse
                     RefreshMainView();
                     return;
                 }
+                EnsureNativeWindowInitialized();
                 EnsureBackgroundServicesStarted();
                 RestorePositionAndMonitorScale();
+                if (!_settings.LastWindowVisible && Visibility == Visibility.Visible)
+                {
+                    _settings.LastWindowVisible = true;
+                    SettingsManager.Save(_settings);
+                }
                 RefreshMainView();
             };
             LocationChanged += (_, _) =>
@@ -428,6 +470,14 @@ namespace TimePulse
 
         private void OnSourceInitialized(object? sender, EventArgs e)
         {
+            EnsureNativeWindowInitialized();
+        }
+
+        private void EnsureNativeWindowInitialized()
+        {
+            if (_nativeInitialized) return;
+            _nativeInitialized = true;
+
             var helper = new WindowInteropHelper(this);
             _hwnd = helper.EnsureHandle();
             _wndSource = HwndSource.FromHwnd(_hwnd);
@@ -520,6 +570,7 @@ namespace TimePulse
             _isLightTheme = ThemePalette.ResolveIsLight(_settings.ThemePreference);
             var set = ThemePalette.ApplyToResources(Resources, _isLightTheme);
             if (_cardShadow != null) _cardShadow.Opacity = set.ShadowOpacity;
+            _lastRenderSignature = string.Empty;
         }
 
         #region Visual Tree Construction
@@ -1034,6 +1085,8 @@ namespace TimePulse
 
             var utcNow = DateTimeOffset.UtcNow;
             var home = GetHomeZone();
+            _lastZoneMetaSignature = ComputeZoneMetaSignature(utcNow, _settings.TimeZones);
+            _lastRenderSignature = string.Empty;
             bool isRows = string.Equals(_settings.ClockLayout, "Rows", StringComparison.OrdinalIgnoreCase);
 
             if (isRows)
@@ -1433,10 +1486,27 @@ namespace TimePulse
             }
         }
 
+        internal static string ComputeZoneMetaSignature(DateTimeOffset utcNow, IReadOnlyList<TimeZoneSlot> zones)
+        {
+            if (zones == null || zones.Count == 0) return string.Empty;
+            var home = zones.FirstOrDefault(z => z.IsHomeReference) ?? zones[0];
+            var parts = new string[zones.Count];
+            for (int i = 0; i < zones.Count; i++)
+            {
+                var z = zones[i];
+                var local = WorldClockService.GetTimeInZone(utcNow, z);
+                var (off, badge) = WorldClockService.ComputeRelativeOffset(utcNow, z, home);
+                bool isDay = local.Hour >= 6 && local.Hour < 18;
+                parts[i] = $"{z.Id}|{local:yyyyMMdd}|{off}|{badge}|{(isDay ? 'D' : 'N')}";
+            }
+            return string.Join(";", parts);
+        }
+
         private void OnTick(object? sender, EventArgs e)
         {
             _timer.Tick();
-            _pulsePhase = !_pulsePhase;
+            _tickCounter++;
+            if ((_tickCounter & 1) == 0) _pulsePhase = !_pulsePhase; // smooth ~500ms half-period breathing pulse
             UpdateLiveTimerAndClocks();
         }
 
@@ -1444,96 +1514,120 @@ namespace TimePulse
         {
             var utcNow = DateTimeOffset.UtcNow;
 
-            // Update world clock numerals in-place without rebuilding layout
-            if (!_settingsOpen && _liveClockTexts.Count == _settings.TimeZones.Count)
+            // Detect midnight / +1d / DST / day-night boundary rollovers and rebuild zone badges automatically
+            if (!_settingsOpen)
             {
-                for (int i = 0; i < _settings.TimeZones.Count; i++)
+                string metaSig = ComputeZoneMetaSignature(utcNow, _settings.TimeZones);
+                if (!string.Equals(metaSig, _lastZoneMetaSignature, StringComparison.Ordinal))
                 {
-                    var local = WorldClockService.GetTimeInZone(utcNow, _settings.TimeZones[i]);
-                    _liveClockTexts[i].Text = WorldClockService.FormatClock(local, _settings.Use24HourClock, _settings.ShowSeconds);
+                    RebuildZoneCards();
+                }
+                else if (_liveClockTexts.Count == _settings.TimeZones.Count)
+                {
+                    for (int i = 0; i < _settings.TimeZones.Count; i++)
+                    {
+                        var local = WorldClockService.GetTimeInZone(utcNow, _settings.TimeZones[i]);
+                        string formatted = WorldClockService.FormatClock(local, _settings.Use24HourClock, _settings.ShowSeconds);
+                        if (!string.Equals(_liveClockTexts[i].Text, formatted, StringComparison.Ordinal))
+                            _liveClockTexts[i].Text = formatted;
+                    }
                 }
             }
 
             var snap = _timer.GetSnapshot(utcNow);
             var vc = TimerEngine.EvaluateVisualColor(snap, _isLightTheme);
 
-            var strokeBrush = ThemePalette.Freeze(255, vc.R, vc.G, vc.B);
-            var fillBrush = ThemePalette.Freeze(vc.FillAlpha, vc.R, vc.G, vc.B);
+            // Skip redundant brush & PathGeometry allocations when visually unchanged (e.g., idle between minutes)
+            int quantizedRatio = snap.Status == TimerStatus.Running
+                ? (int)Math.Round(snap.RemainingRatio * 1000.0)
+                : 1000;
+            bool pulseDim = vc.Pulse && _pulsePhase;
+            string renderSig = $"{snap.PresetId}|{snap.PresetName}|{(int)snap.Status}|{(int)snap.Phase}|" +
+                               $"{snap.RemainingSeconds}|{snap.OvertimeSeconds}|{quantizedRatio}|" +
+                               $"{vc.R},{vc.G},{vc.B}|{(pulseDim ? 1 : 0)}|{(_isLightTheme ? 1 : 0)}|{(_settings.CountOvertime ? 1 : 0)}";
 
-            // Header status dot & live countdown pill
-            _statusDot.Fill = snap.Status == TimerStatus.Idle
-                ? (Brush)Resources["BrushSuccess"]
-                : strokeBrush;
-
-            if (snap.Status != TimerStatus.Idle)
+            if (!string.Equals(renderSig, _lastRenderSignature, StringComparison.Ordinal))
             {
-                _headerPillBtn.Visibility = Visibility.Visible;
-                _headerPillBtn.Background = fillBrush;
-                _headerPillBtn.BorderBrush = strokeBrush;
-                _headerPillBtn.BorderThickness = new Thickness(1);
-                _headerPillDot.Fill = strokeBrush;
-                _headerPillText.Foreground = strokeBrush;
+                _lastRenderSignature = renderSig;
 
-                string shortName = ShortPresetLabel(snap.PresetName);
-                _headerPillText.Text = snap.Status switch
+                var strokeBrush = ThemePalette.Freeze(255, vc.R, vc.G, vc.B);
+                var fillBrush = ThemePalette.Freeze(vc.FillAlpha, vc.R, vc.G, vc.B);
+
+                // Header status dot & live countdown pill
+                _statusDot.Fill = snap.Status == TimerStatus.Idle
+                    ? (Brush)Resources["BrushSuccess"]
+                    : strokeBrush;
+
+                if (snap.Status != TimerStatus.Idle)
                 {
-                    TimerStatus.Done => $"Done · {shortName}",
-                    TimerStatus.Paused => $"⏸ {TimerEngine.FormatCountdown(snap.RemainingSeconds)}",
-                    _ => $"{TimerEngine.FormatCountdown(snap.RemainingSeconds)} · {shortName}"
-                };
-            }
-            else
-            {
-                _headerPillBtn.Visibility = Visibility.Collapsed;
-            }
+                    _headerPillBtn.Visibility = Visibility.Visible;
+                    _headerPillBtn.Background = fillBrush;
+                    _headerPillBtn.BorderBrush = strokeBrush;
+                    _headerPillBtn.BorderThickness = new Thickness(1);
+                    _headerPillDot.Fill = strokeBrush;
+                    _headerPillText.Foreground = strokeBrush;
 
-            // 96x96 Radial Visual Timer Dial
-            double fillRatio = snap.Status == TimerStatus.Done || snap.Status == TimerStatus.Idle
-                ? 1.0
-                : snap.RemainingRatio;
-
-            _timerDialBg.Fill = fillBrush;
-            _timerDialBtn.Opacity = (vc.Pulse && _pulsePhase) ? 0.72 : 1.0;
-            _timerRingArc.Stroke = strokeBrush;
-            _timerRingArc.Data = BuildArcGeometry(48, 48, 41, fillRatio);
-
-            _timerDigitsText.Text = TimerEngine.FormatCountdown(snap.RemainingSeconds);
-            _timerDigitsText.FontSize = snap.RemainingSeconds >= 3600 ? 15.5 : 19.0;
-            if (snap.Status == TimerStatus.Done) _timerDigitsText.Foreground = strokeBrush;
-            else _timerDigitsText.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
-
-            _timerSubText.Foreground = strokeBrush;
-            _timerSubText.Text = snap.Status switch
-            {
-                TimerStatus.Done => _settings.CountOvertime ? $"+{TimerEngine.FormatCountdown(snap.OvertimeSeconds)}" : "Done!",
-                TimerStatus.Paused => "Paused",
-                _ => snap.Phase == TimerPhase.Break ? "Break" : ShortPresetLabel(snap.PresetName)
-            };
-
-            // Start / Pause / Resume / Again CTA
-            if (snap.Status == TimerStatus.Running)
-            {
-                _timerCtaBtn.Background = fillBrush;
-                _timerCtaBtn.BorderBrush = strokeBrush;
-                _timerCtaBtn.BorderThickness = new Thickness(1);
-                _timerCtaLabel.Foreground = strokeBrush;
-                _timerCtaLabel.Text = "⏸ Pause";
-            }
-            else
-            {
-                _timerCtaBtn.SetResourceReference(Control.BackgroundProperty, "BrushAccent");
-                _timerCtaBtn.SetResourceReference(Control.BorderBrushProperty, "BrushAccent");
-                _timerCtaBtn.BorderThickness = new Thickness(1);
-                _timerCtaLabel.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccentFg");
-                _timerCtaLabel.Text = snap.Status switch
+                    string shortName = ShortPresetLabel(snap.PresetName);
+                    _headerPillText.Text = snap.Status switch
+                    {
+                        TimerStatus.Done => $"Done · {shortName}",
+                        TimerStatus.Paused => $"⏸ {TimerEngine.FormatCountdown(snap.RemainingSeconds)}",
+                        _ => $"{TimerEngine.FormatCountdown(snap.RemainingSeconds)} · {shortName}"
+                    };
+                }
+                else
                 {
-                    TimerStatus.Paused => "▶ Resume",
-                    TimerStatus.Done => "↺ Again",
-                    _ => "▶ Start"
+                    _headerPillBtn.Visibility = Visibility.Collapsed;
+                }
+
+                // 96x96 Radial Visual Timer Dial
+                double fillRatio = snap.Status == TimerStatus.Done || snap.Status == TimerStatus.Idle
+                    ? 1.0
+                    : snap.RemainingRatio;
+
+                _timerDialBg.Fill = fillBrush;
+                _timerDialBtn.Opacity = pulseDim ? 0.72 : 1.0;
+                _timerRingArc.Stroke = strokeBrush;
+                _timerRingArc.Data = BuildArcGeometry(48, 48, 41, fillRatio);
+
+                _timerDigitsText.Text = TimerEngine.FormatCountdown(snap.RemainingSeconds);
+                _timerDigitsText.FontSize = snap.RemainingSeconds >= 3600 ? 15.5 : 19.0;
+                if (snap.Status == TimerStatus.Done) _timerDigitsText.Foreground = strokeBrush;
+                else _timerDigitsText.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+
+                _timerSubText.Foreground = strokeBrush;
+                _timerSubText.Text = snap.Status switch
+                {
+                    TimerStatus.Done => _settings.CountOvertime ? $"+{TimerEngine.FormatCountdown(snap.OvertimeSeconds)}" : "Done!",
+                    TimerStatus.Paused => "Paused",
+                    _ => snap.Phase == TimerPhase.Break ? "Break" : ShortPresetLabel(snap.PresetName)
                 };
+
+                // Start / Pause / Resume / Again CTA
+                if (snap.Status == TimerStatus.Running)
+                {
+                    _timerCtaBtn.Background = fillBrush;
+                    _timerCtaBtn.BorderBrush = strokeBrush;
+                    _timerCtaBtn.BorderThickness = new Thickness(1);
+                    _timerCtaLabel.Foreground = strokeBrush;
+                    _timerCtaLabel.Text = "⏸ Pause";
+                }
+                else
+                {
+                    _timerCtaBtn.SetResourceReference(Control.BackgroundProperty, "BrushAccent");
+                    _timerCtaBtn.SetResourceReference(Control.BorderBrushProperty, "BrushAccent");
+                    _timerCtaBtn.BorderThickness = new Thickness(1);
+                    _timerCtaLabel.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccentFg");
+                    _timerCtaLabel.Text = snap.Status switch
+                    {
+                        TimerStatus.Paused => "▶ Resume",
+                        TimerStatus.Done => "↺ Again",
+                        _ => "▶ Start"
+                    };
+                }
             }
 
-            // Tri-state system tray icon + live tooltip
+            // Tri-state system tray icon + live tooltip (only push to NotifyIcon when changed)
             var trayState = snap.Status switch
             {
                 TimerStatus.Done or TimerStatus.Paused => TrayIconVisualState.Alert,
@@ -1547,7 +1641,12 @@ namespace TimePulse
                 TimerStatus.Done => $"TimePulse — Done ({snap.PresetName})",
                 _ => BuildCompactZonesSummary()
             };
-            _tray?.UpdateStatus(trayState, tip);
+            if (_lastTrayState != trayState || !string.Equals(_lastTrayTooltip, tip, StringComparison.Ordinal))
+            {
+                _lastTrayState = trayState;
+                _lastTrayTooltip = tip;
+                _tray?.UpdateStatus(trayState, tip);
+            }
         }
 
         private static Geometry BuildArcGeometry(double cx, double cy, double r, double fraction)
@@ -2272,13 +2371,21 @@ namespace TimePulse
 
         private void ShowModalCard(UIElement content)
         {
+            double maxCardH = Math.Max(210, (_mainCard.ActualHeight > 100 ? _mainCard.ActualHeight : 266) - 24);
+            var modalScroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                PanningMode = PanningMode.VerticalOnly,
+                Content = content
+            };
             var card = new Border
             {
                 CornerRadius = new CornerRadius(12),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(12),
-                Child = content,
-                MaxHeight = Math.Max(210, (_mainCard.ActualHeight > 100 ? _mainCard.ActualHeight : 266) - 24)
+                Child = modalScroll,
+                MaxHeight = maxCardH
             };
             card.SetResourceReference(Border.BackgroundProperty, "BrushPopoverBg");
             card.SetResourceReference(Border.BorderBrushProperty, "BrushCardBorder");
@@ -2559,17 +2666,50 @@ namespace TimePulse
             numGrid.Children.Add(secPanel);
             stack.Children.Add(numGrid);
 
+            int pomBreakSec = _presetDraft.BreakSeconds > 0 ? _presetDraft.BreakSeconds : 5 * 60;
+            int pomCycles = _presetDraft.BreakSeconds > 0 ? Math.Clamp(_presetDraft.Cycles, 2, 8) : 4;
+
             var pomCb = new CheckBox
             {
-                Content = "Pomodoro Break (5m break · 4× cycles)",
+                Content = $"Pomodoro Break ({pomBreakSec / 60}m break · {pomCycles}× cycles)",
                 IsChecked = _presetPomodoroEnabled,
                 FontSize = 11,
-                Margin = new Thickness(0, 0, 0, 8)
+                Margin = new Thickness(0, 0, 0, 6)
             };
             pomCb.SetResourceReference(Control.ForegroundProperty, "BrushTextPrimary");
-            pomCb.Checked += (_, _) => _presetPomodoroEnabled = true;
-            pomCb.Unchecked += (_, _) => _presetPomodoroEnabled = false;
+
+            var pomConfigRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(18, 0, 0, 8),
+                Visibility = _presetPomodoroEnabled ? Visibility.Visible : Visibility.Collapsed
+            };
+            void RebuildPomConfigRow()
+            {
+                pomCb.Content = $"Pomodoro Break ({pomBreakSec / 60}m break · {pomCycles}× cycles)";
+                pomConfigRow.Visibility = _presetPomodoroEnabled ? Visibility.Visible : Visibility.Collapsed;
+                pomConfigRow.Children.Clear();
+                foreach (var (bMin, cyc) in new[] { (5, 4), (10, 2), (5, 2), (10, 4) })
+                {
+                    int bm = bMin, cy = cyc;
+                    bool active = pomBreakSec == bm * 60 && pomCycles == cy;
+                    var chip = CreateFlatButton(new CornerRadius(6), new Thickness(6, 2, 6, 2));
+                    chip.Margin = new Thickness(0, 0, 4, 0);
+                    chip.SetResourceReference(Control.BackgroundProperty, active ? "BrushAccentBg" : "BrushSectionBg");
+                    chip.SetResourceReference(Control.BorderBrushProperty, active ? "BrushAccent" : "BrushSectionBorder");
+                    var lbl = new TextBlock { Text = $"{bm}m · {cy}×", FontSize = 10, FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal };
+                    lbl.SetResourceReference(TextBlock.ForegroundProperty, active ? "BrushAccent" : "BrushTextSecondary");
+                    chip.Content = lbl;
+                    chip.Click += (_, _) => { pomBreakSec = bm * 60; pomCycles = cy; RebuildPomConfigRow(); };
+                    pomConfigRow.Children.Add(chip);
+                }
+            }
+            RebuildPomConfigRow();
+
+            pomCb.Checked += (_, _) => { _presetPomodoroEnabled = true; RebuildPomConfigRow(); };
+            pomCb.Unchecked += (_, _) => { _presetPomodoroEnabled = false; RebuildPomConfigRow(); };
             stack.Children.Add(pomCb);
+            stack.Children.Add(pomConfigRow);
 
             var foot = new DockPanel();
             var actBtns = new StackPanel { Orientation = Orientation.Horizontal };
@@ -2579,8 +2719,8 @@ namespace TimePulse
                 int sVal = int.TryParse(secsBox.Text, out int ps) ? Math.Clamp(ps, 0, 59) : 0;
                 int total = Math.Max(10, mVal * 60 + sVal);
                 _presetDraft.DurationSeconds = total;
-                _presetDraft.BreakSeconds = _presetPomodoroEnabled ? 5 * 60 : 0;
-                _presetDraft.Cycles = _presetPomodoroEnabled ? 4 : 1;
+                _presetDraft.BreakSeconds = _presetPomodoroEnabled ? pomBreakSec : 0;
+                _presetDraft.Cycles = _presetPomodoroEnabled ? pomCycles : 1;
                 string cleanName = (_presetDraft.Name ?? "").Trim();
                 if (string.IsNullOrWhiteSpace(cleanName)) cleanName = $"{Math.Max(1, total / 60)}m Timer";
                 _presetDraft.Name = cleanName.Length > 20 ? cleanName.Substring(0, 20) : cleanName;
@@ -3261,15 +3401,39 @@ namespace TimePulse
             return btn;
         }
 
-        private TextBox CreateStyledTextBox(string initialText, string tooltip)
+        private TextBox CreateStyledTextBox(string initialText, string placeholder)
         {
+            const string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='TextBox'>" +
+                "  <Border x:Name='bd' CornerRadius='6' Background='{TemplateBinding Background}' " +
+                "          BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' SnapsToDevicePixels='True'>" +
+                "    <Grid Margin='{TemplateBinding Padding}'>" +
+                "      <ScrollViewer x:Name='PART_ContentHost' Margin='0' VerticalAlignment='Center'/>" +
+                "      <TextBlock x:Name='ph' Text='{TemplateBinding Tag}' Foreground='{DynamicResource BrushTextSecondary}' " +
+                "                 Opacity='0.65' IsHitTestVisible='False' VerticalAlignment='Center' " +
+                "                 TextTrimming='CharacterEllipsis' Margin='2,0,0,0' Visibility='Collapsed'/>" +
+                "    </Grid>" +
+                "  </Border>" +
+                "  <ControlTemplate.Triggers>" +
+                "    <Trigger Property='Text' Value=''>" +
+                "      <Setter TargetName='ph' Property='Visibility' Value='Visible'/>" +
+                "    </Trigger>" +
+                "    <Trigger Property='IsKeyboardFocused' Value='True'>" +
+                "      <Setter TargetName='bd' Property='BorderBrush' Value='{DynamicResource BrushAccent}'/>" +
+                "    </Trigger>" +
+                "  </ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+
             var tb = new TextBox
             {
                 Text = initialText ?? string.Empty,
+                Tag = placeholder ?? string.Empty,
                 FontSize = 11.5,
                 Padding = new Thickness(7, 4, 7, 4),
                 BorderThickness = new Thickness(1),
-                ToolTip = tooltip
+                ToolTip = placeholder,
+                Template = (ControlTemplate)XamlReader.Parse(xaml)
             };
             tb.SetResourceReference(Control.BackgroundProperty, "BrushControlBg");
             tb.SetResourceReference(Control.ForegroundProperty, "BrushTextPrimary");

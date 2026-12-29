@@ -15,9 +15,10 @@ namespace TimePulse
         private const uint SndMemory = 0x0004;
 
         [DllImport("winmm.dll", SetLastError = false)]
-        private static extern bool PlaySound(byte[]? pszSound, IntPtr hmod, uint fdwSound);
+        private static extern bool PlaySound(IntPtr pszSound, IntPtr hmod, uint fdwSound);
 
-        private static byte[]? _pinnedLastBuffer;
+        private static readonly object SyncLock = new object();
+        private static IntPtr _unmanagedBuffer = IntPtr.Zero;
 
         public static void Play(string soundMode)
         {
@@ -25,10 +26,42 @@ namespace TimePulse
             try
             {
                 byte[] wav = GenerateWav(soundMode);
-                _pinnedLastBuffer = wav; // keep alive while SND_ASYNC plays
-                PlaySound(wav, IntPtr.Zero, SndMemory | SndAsync | SndNoDefault);
+                lock (SyncLock)
+                {
+                    StopLocked();
+                    IntPtr ptr = Marshal.AllocHGlobal(wav.Length);
+                    Marshal.Copy(wav, 0, ptr, wav.Length);
+                    _unmanagedBuffer = ptr;
+                    if (!PlaySound(_unmanagedBuffer, IntPtr.Zero, SndMemory | SndAsync | SndNoDefault))
+                    {
+                        Marshal.FreeHGlobal(_unmanagedBuffer);
+                        _unmanagedBuffer = IntPtr.Zero;
+                    }
+                }
             }
             catch { }
+        }
+
+        public static void Stop()
+        {
+            try
+            {
+                lock (SyncLock)
+                {
+                    StopLocked();
+                }
+            }
+            catch { }
+        }
+
+        private static void StopLocked()
+        {
+            PlaySound(IntPtr.Zero, IntPtr.Zero, 0);
+            if (_unmanagedBuffer != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(_unmanagedBuffer);
+                _unmanagedBuffer = IntPtr.Zero;
+            }
         }
 
         public static byte[] GenerateWav(string soundMode)
