@@ -12,7 +12,7 @@
     <RootNamespace>TimePulse</RootNamespace>
     <AssemblyTitle>TimePulse</AssemblyTitle>
     <Product>TimePulse</Product>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Description>Lightweight native Windows 11 floating world clocks, live Open-Meteo weather, and proportionally color-scaled visual productivity timer widget.</Description>
     <ApplicationIcon>assets\timepulse.ico</ApplicationIcon>
     <RuntimeIdentifiers>win-arm64;win-x64</RuntimeIdentifiers>

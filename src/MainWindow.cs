@@ -36,6 +36,11 @@ namespace TimePulse
         private readonly HotkeyManager _hotkeys;
         private readonly TrayIconManager? _tray;
         private readonly bool _isSelfTest;
+        private readonly bool _isEmbeddedHost;
+        private Grid? _embeddedMainHost;
+        private Border? _embeddedSettingsHost;
+
+        public event Action<int, string?, string?, bool>? EmbeddedBadgeChanged;
 
         private readonly DispatcherTimer _tickTimer;
         private readonly DispatcherTimer _weatherPollTimer;
@@ -224,11 +229,12 @@ namespace TimePulse
         public bool ShouldStartMinimized =>
             ComputeShouldStartMinimized(_settings.StartMinimized, _settings.LastWindowVisible);
 
-        public MainWindow() : this(isSelfTest: false) { }
+        public MainWindow() : this(isSelfTest: false, isEmbeddedHost: false) { }
 
-        internal MainWindow(bool isSelfTest)
+        internal MainWindow(bool isSelfTest, bool isEmbeddedHost = false)
         {
             _isSelfTest = isSelfTest;
+            _isEmbeddedHost = isEmbeddedHost;
             if (isSelfTest)
             {
                 _settings = new WidgetSettings();
@@ -245,7 +251,7 @@ namespace TimePulse
             _timer.PhaseCompleted += OnTimerPhaseCompleted;
 
             _hotkeys = new HotkeyManager();
-            _tray = isSelfTest ? null : new TrayIconManager();
+            _tray = (isSelfTest || isEmbeddedHost) ? null : new TrayIconManager();
 
             _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _tickTimer.Tick += OnTick;
@@ -345,13 +351,70 @@ namespace TimePulse
         public void PrepareShutdown()
         {
             _allowClose = true;
-            if (!_isSelfTest)
+            if (!_isSelfTest && !_isEmbeddedHost)
             {
                 _settings.LastWindowVisible = Visibility == Visibility.Visible;
                 SavePhysicalPosition();
                 SettingsManager.Save(_settings);
             }
             CleanupResources();
+        }
+
+        internal FrameworkElement DetachEmbeddedMainView()
+        {
+            if (_embeddedMainHost != null) return _embeddedMainHost;
+
+            if (_mainContentGrid.Parent is Panel p1) p1.Children.Remove(_mainContentGrid);
+            if (_overlayScrim.Parent is Panel p2) p2.Children.Remove(_overlayScrim);
+            if (_toastBorder.Parent is Panel p3) p3.Children.Remove(_toastBorder);
+
+            _embeddedMainHost = new Grid();
+            TextElement.SetFontFamily(_embeddedMainHost, UiFont);
+            _embeddedMainHost.Children.Add(_mainContentGrid);
+            _embeddedMainHost.Children.Add(_overlayScrim);
+            _embeddedMainHost.Children.Add(_toastBorder);
+            ThemePalette.ApplyToResources(_embeddedMainHost.Resources, _isLightTheme);
+
+            EnsureBackgroundServicesStarted();
+            RefreshMainView();
+            return _embeddedMainHost;
+        }
+
+        internal FrameworkElement DetachEmbeddedSettingsView()
+        {
+            if (_embeddedSettingsHost != null) return _embeddedSettingsHost;
+
+            if (_settingsView.Parent is Panel p) p.Children.Remove(_settingsView);
+            _settingsView.Visibility = Visibility.Visible;
+            RebuildSettingsBody();
+
+            _embeddedSettingsHost = new Border { Child = _settingsView };
+            ThemePalette.ApplyToResources(_embeddedSettingsHost.Resources, _isLightTheme);
+            return _embeddedSettingsHost;
+        }
+
+        internal void ApplyEmbeddedTheme(bool isLight)
+        {
+            _isLightTheme = isLight;
+            ThemePalette.ApplyToResources(Resources, isLight);
+            if (_embeddedMainHost != null) ThemePalette.ApplyToResources(_embeddedMainHost.Resources, isLight);
+            if (_embeddedSettingsHost != null) ThemePalette.ApplyToResources(_embeddedSettingsHost.Resources, isLight);
+            _lastRenderSignature = string.Empty;
+            RefreshMainView();
+            if (_embeddedSettingsHost != null) RebuildSettingsBody();
+        }
+
+        internal void InvokeEmbeddedHeaderPillClick()
+        {
+            if (_timer.Status == TimerStatus.Done) ResetTimer();
+            else ToggleStartPause();
+        }
+
+        internal void DisposeEmbeddedHost()
+        {
+            _allowClose = true;
+            CleanupResources();
+            try { Close(); } catch { }
         }
 
         private void CleanupResources()
@@ -1646,6 +1709,25 @@ namespace TimePulse
                 _lastTrayState = trayState;
                 _lastTrayTooltip = tip;
                 _tray?.UpdateStatus(trayState, tip);
+
+                if (_isEmbeddedHost)
+                {
+                    int sev = snap.Status switch
+                    {
+                        TimerStatus.Done => 3,
+                        TimerStatus.Paused => 2,
+                        TimerStatus.Running => snap.RemainingRatio <= 0.22 ? 2 : 1,
+                        _ => 0
+                    };
+                    string? pill = snap.Status switch
+                    {
+                        TimerStatus.Running => TimerEngine.FormatCountdown(snap.RemainingSeconds),
+                        TimerStatus.Paused => $"Paused {TimerEngine.FormatCountdown(snap.RemainingSeconds)}",
+                        TimerStatus.Done => "Done!",
+                        _ => null
+                    };
+                    EmbeddedBadgeChanged?.Invoke(sev, pill, tip, snap.Status == TimerStatus.Done);
+                }
             }
         }
 

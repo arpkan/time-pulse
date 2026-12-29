@@ -20,8 +20,12 @@ namespace TimePulse
             Converters = { new JsonStringEnumConverter() }
         };
 
+        public static string? OverrideDataDir { get; set; }
+
         public static string ActiveDataDir =>
-            Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+            !string.IsNullOrWhiteSpace(OverrideDataDir)
+                ? OverrideDataDir!
+                : (Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory);
 
         public static string ActiveSettingsPath => Path.Combine(ActiveDataDir, "timepulse-settings.json");
         public static string ActiveWeatherCachePath => Path.Combine(ActiveDataDir, "timepulse-weather-cache.json");

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>TimePulse.Module</AssemblyName>
+    <RootNamespace>TimePulse</RootNamespace>
+    <Version>1.2.0</Version>
+    <Description>SnapDeck native widget module for TimePulse (world clocks, weather, and visual timer).</Description>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="SnapDeck.Contracts\SnapDeck.Contracts.csproj" Private="false" ExcludeAssets="runtime" />
+    <Compile Include="src\**\*.cs" Exclude="src\App.cs" />
+    <Compile Include="module\**\*.cs" />
+    <EmbeddedResource Include="assets\timepulse.ico" LogicalName="TimePulse.assets.timepulse.ico" />
+    <EmbeddedResource Include="assets\timepulse-active.ico" LogicalName="TimePulse.assets.timepulse-active.ico" />
+    <EmbeddedResource Include="assets\timepulse-alert.ico" LogicalName="TimePulse.assets.timepulse-alert.ico" />
+    <EmbeddedResource Include="assets\timepulse.png" LogicalName="TimePulse.assets.timepulse.png" />
+  </ItemGroup>
+</Project>

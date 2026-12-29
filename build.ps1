@@ -49,3 +49,18 @@ foreach ($rid in $targets) {
         Write-Host "Updated local executable:    $localExe"
     }
 }
+
+# Build SnapDeck native plugin module (TimePulse.Module.dll)
+$moduleProj = Join-Path $PSScriptRoot "TimePulse.Module.csproj"
+if (Test-Path $moduleProj) {
+    Write-Host "Building SnapDeck module TimePulse.Module.dll ..."
+    $modOut = Join-Path $PSScriptRoot "bin\module-release"
+    & $dotnet build $moduleProj -c Release -o $modOut
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet build (TimePulse.Module) failed with exit code $LASTEXITCODE"
+    }
+    $builtMod = Join-Path $modOut "TimePulse.Module.dll"
+    $distMod = Join-Path $distDir "TimePulse.Module.dll"
+    Copy-Item $builtMod $distMod -Force
+    Write-Host "Built SnapDeck module:       $distMod"
+}
