@@ -870,43 +870,52 @@ namespace TimePulse
 
         private Grid BuildSettingsView()
         {
-            var g = new Grid();
-            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var host = new Grid();
 
-            // Sticky Top Navigation Bar (always visible while scrolling)
-            var navBar = new DockPanel
+            var outer = new Border
             {
-                Margin = new Thickness(0, 0, 0, 8),
-                LastChildFill = true
+                CornerRadius = new CornerRadius(11),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10)
             };
-            var backBtn = CreateControlButton("← Back", "Return to TimePulse (Esc)", ToggleSettings);
-            DockPanel.SetDock(backBtn, Dock.Left);
-            navBar.Children.Add(backBtn);
+            outer.SetResourceReference(Border.BackgroundProperty, "BrushSectionBg");
+            outer.SetResourceReference(Border.BorderBrushProperty, "BrushSectionBorder");
 
-            var scrollHint = new TextBlock
-            {
-                Text = "Scroll ↕",
-                FontSize = 10.5,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            scrollHint.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-            DockPanel.SetDock(scrollHint, Dock.Right);
-            navBar.Children.Add(scrollHint);
+            var inner = new Grid();
+            inner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            inner.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            // Sticky Top Bar: <- Back | SETTINGS (exact AudioRoute / CamTune / CalQuick parity)
+            var topBar = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
+
+            var backBtn = CreateFlatButton(new CornerRadius(6), new Thickness(8, 4, 8, 4));
+            backBtn.SetResourceReference(Control.BackgroundProperty, "BrushControlBg");
+            backBtn.SetResourceReference(Control.BorderBrushProperty, "BrushSectionBorder");
+            backBtn.ToolTip = "Return to TimePulse (Esc)";
+            var backLbl = new TextBlock { Text = "← Back", FontSize = 11.5, FontWeight = FontWeights.Medium };
+            backLbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            backBtn.Content = backLbl;
+            backBtn.Click += (_, _) => ToggleSettings();
+            Grid.SetColumn(backBtn, 0);
+            topBar.Children.Add(backBtn);
 
             var title = new TextBlock
             {
                 Text = "SETTINGS",
-                FontSize = 11,
+                FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
             title.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-            navBar.Children.Add(title);
+            Grid.SetColumn(title, 1);
+            topBar.Children.Add(title);
 
-            Grid.SetRow(navBar, 0);
-            g.Children.Add(navBar);
+            Grid.SetRow(topBar, 0);
+            inner.Children.Add(topBar);
 
             // Slim ScrollViewer constrained strictly inside the locked main-card height (DeltaH = 0 px)
             var scroll = new ScrollViewer
@@ -919,9 +928,11 @@ namespace TimePulse
             _settingsBodyPanel = new StackPanel();
             scroll.Content = _settingsBodyPanel;
             Grid.SetRow(scroll, 1);
-            g.Children.Add(scroll);
+            inner.Children.Add(scroll);
 
-            return g;
+            outer.Child = inner;
+            host.Children.Add(outer);
+            return host;
         }
 
         #endregion
@@ -1730,15 +1741,17 @@ namespace TimePulse
         {
             _settingsBodyPanel.Children.Clear();
 
-            // 1. World Time Zones (3 Slots)
-            var tzCard = CreateSettingsCard("WORLD TIME ZONES (3 SLOTS)");
+            // 1. World Time Zones Card (BrushAccent header + BrushControlBg card — sibling parity)
+            var tzStack = new StackPanel();
+            tzStack.Children.Add(CreateSettingsHeader("WORLD TIME ZONES", "BrushAccent", $"{_settings.TimeZones.Count} slots"));
             for (int i = 0; i < _settings.TimeZones.Count; i++)
             {
+                if (i > 0) tzStack.Children.Add(CreateHairline());
                 int idx = i;
                 var z = _settings.TimeZones[i];
                 var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), LastChildFill = true };
 
-                var changeBtn = CreateControlButton("Change", "Pick city & time zone", () => OpenZoneModal(idx));
+                var changeBtn = CreateSubtleActionButton("Change", "Pick city & time zone", () => OpenZoneModal(idx));
                 DockPanel.SetDock(changeBtn, Dock.Right);
                 row.Children.Add(changeBtn);
 
@@ -1746,46 +1759,64 @@ namespace TimePulse
                 var swatchBtn = CreateColorDotButton(z.ColorHex, () => OpenColorModal("zone", z.Id));
                 left.Children.Add(swatchBtn);
 
-                var info = new StackPanel { Margin = new Thickness(7, 0, 6, 0) };
+                var info = new StackPanel { Margin = new Thickness(8, 0, 6, 0) };
                 var l1 = new TextBlock
                 {
                     Text = $"Slot {i + 1}: {z.Alias}" + (z.IsHomeReference ? " (Home)" : ""),
                     FontSize = 11.5,
-                    FontWeight = FontWeights.SemiBold
+                    FontWeight = FontWeights.Medium
                 };
                 l1.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
                 var w = _weather.GetCached(z);
                 string wSub = w != null ? $" · {WeatherService.FormatTemp(w.TemperatureC, _settings.TemperatureUnit, true)}" : "";
-                var l2 = new TextBlock { Text = $"{z.IanaId}{wSub}", FontSize = 10.5 };
+                var l2 = new TextBlock { Text = $"{z.IanaId}{wSub}", FontSize = 10 };
                 l2.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
                 info.Children.Add(l1);
                 info.Children.Add(l2);
                 left.Children.Add(info);
                 row.Children.Add(left);
-                tzCard.Children.Add(row);
+                tzStack.Children.Add(row);
             }
-            _settingsBodyPanel.Children.Add(WrapSettingsCard(tzCard));
+            _settingsBodyPanel.Children.Add(WrapSettingsCard(tzStack));
 
-            // 2. Productivity Timer Presets
-            var presetHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-            var addP = CreateControlButton("+ New", "Create preset", () => OpenPresetModal(null));
-            DockPanel.SetDock(addP, Dock.Right);
-            presetHeader.Children.Add(addP);
-            var pTitle = new TextBlock { Text = "PRODUCTIVITY TIMER PRESETS", FontSize = 10.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            pTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-            presetHeader.Children.Add(pTitle);
+            // 2. Productivity Timer Presets Card (BrushSuccess header + Accent + New button)
+            var presetStack = new StackPanel();
+            var presetHdr = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            presetHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            presetHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var presetCard = new StackPanel();
-            presetCard.Children.Add(presetHeader);
-
-            foreach (var p in _settings.TimerPresets)
+            var pTitle = new TextBlock
             {
-                var preset = p;
-                var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = true };
-                var rightBtns = new StackPanel { Orientation = Orientation.Horizontal };
-                var editBtn = CreateControlButton("Edit", "Edit preset", () => OpenPresetModal(preset));
+                Text = "TIMER PRESETS",
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            pTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushSuccess");
+            Grid.SetColumn(pTitle, 0);
+            presetHdr.Children.Add(pTitle);
+
+            var addPLbl = new TextBlock { Text = "+ New", FontSize = 10.5, FontWeight = FontWeights.SemiBold };
+            addPLbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccent");
+            var addP = CreateFlatButton(new CornerRadius(6), new Thickness(8, 3, 8, 3));
+            addP.SetResourceReference(Control.BackgroundProperty, "BrushAccentBg");
+            addP.SetResourceReference(Control.BorderBrushProperty, "BrushAccent");
+            addP.Content = addPLbl;
+            addP.ToolTip = "Create a new timer preset";
+            addP.Click += (_, _) => OpenPresetModal(null);
+            Grid.SetColumn(addP, 1);
+            presetHdr.Children.Add(addP);
+            presetStack.Children.Add(presetHdr);
+
+            for (int i = 0; i < _settings.TimerPresets.Count; i++)
+            {
+                if (i > 0) presetStack.Children.Add(CreateHairline());
+                var preset = _settings.TimerPresets[i];
+                var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), LastChildFill = true };
+                var rightBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                var editBtn = CreateSubtleActionButton("Edit", "Edit preset", () => OpenPresetModal(preset));
                 editBtn.Margin = new Thickness(0, 0, 4, 0);
-                var delBtn = CreateControlButton("×", "Delete preset", () => DeletePreset(preset.Id));
+                var delBtn = CreateSubtleActionButton("×", "Delete preset", () => DeletePreset(preset.Id));
                 rightBtns.Children.Add(editBtn);
                 rightBtns.Children.Add(delBtn);
                 DockPanel.SetDock(rightBtns, Dock.Right);
@@ -1793,58 +1824,97 @@ namespace TimePulse
 
                 var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 left.Children.Add(CreateColorDotButton(preset.ColorHex, () => OpenColorModal("preset", preset.Id)));
+                var pInfo = new StackPanel { Margin = new Thickness(8, 0, 6, 0) };
                 var nameTb = new TextBlock
                 {
-                    Text = $"{preset.Name} ({TimerEngine.FormatCountdown(preset.DurationSeconds)})",
+                    Text = preset.Name,
                     FontSize = 11.5,
-                    Margin = new Thickness(7, 0, 6, 0),
-                    VerticalAlignment = VerticalAlignment.Center
+                    FontWeight = FontWeights.Medium
                 };
                 nameTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
-                left.Children.Add(nameTb);
+                string meta = TimerEngine.FormatCountdown(preset.DurationSeconds) +
+                              (preset.BreakSeconds > 0 ? $" · {preset.BreakSeconds / 60}m break · {preset.Cycles}×" : "");
+                var metaTb = new TextBlock { Text = meta, FontSize = 10 };
+                Typography.SetNumeralAlignment(metaTb, FontNumeralAlignment.Tabular);
+                metaTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+                pInfo.Children.Add(nameTb);
+                pInfo.Children.Add(metaTb);
+                left.Children.Add(pInfo);
                 row.Children.Add(left);
-                presetCard.Children.Add(row);
+                presetStack.Children.Add(row);
             }
-            _settingsBodyPanel.Children.Add(WrapSettingsCard(presetCard));
+            _settingsBodyPanel.Children.Add(WrapSettingsCard(presetStack));
 
-            // 3. Clocks, Weather & Timers Toggles
-            var optsCard = CreateSettingsCard("CLOCKS, WEATHER & TIMERS");
-            optsCard.Children.Add(BuildSegmentedRow("City Cards Layout", new[] { ("Grid", "3-Col Grid"), ("Rows", "3-Row Strip") }, _settings.ClockLayout, val =>
+            // 3. Clocks, Weather & Timers Card (Full-row clickable Fluent switches + hairlines + sibling pill selectors)
+            var optsStack = new StackPanel();
+            optsStack.Children.Add(CreateSettingsHeader("CLOCKS, WEATHER & TIMERS", "BrushAccent", null));
+
+            optsStack.Children.Add(BuildPillChoiceRow("City Cards Layout", new[] { ("Grid", "3-Col Grid"), ("Rows", "3-Row Strip") }, _settings.ClockLayout, val =>
             {
                 _settings.ClockLayout = val;
                 SettingsManager.Save(_settings);
                 RebuildSettingsBody();
             }));
-            optsCard.Children.Add(BuildSwitchRow("Show Weather (Open-Meteo)", _settings.ShowWeather, v =>
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("Show Weather", "Live Open-Meteo temperatures & icons", _settings.ShowWeather, v =>
             {
                 _settings.ShowWeather = v;
                 SettingsManager.Save(_settings);
                 if (v) _ = RefreshWeatherAsync(manual: false);
                 RebuildSettingsBody();
             }));
-            optsCard.Children.Add(BuildSegmentedRow("Temperature Unit", new[] { ("C", "°C Celsius"), ("F", "°F Fahrenheit") }, _settings.TemperatureUnit, val =>
+            if (_settings.ShowWeather)
             {
-                _settings.TemperatureUnit = val;
-                SettingsManager.Save(_settings);
-                RebuildSettingsBody();
-            }));
-            optsCard.Children.Add(BuildSwitchRow("24-Hour Clock", _settings.Use24HourClock, v => { _settings.Use24HourClock = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
-            optsCard.Children.Add(BuildSwitchRow("Show Seconds on Clocks", _settings.ShowSeconds, v => { _settings.ShowSeconds = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
-            optsCard.Children.Add(BuildSwitchRow("Auto-Start on Preset Click", _settings.AutoStartOnPresetClick, v => { _settings.AutoStartOnPresetClick = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
-            optsCard.Children.Add(BuildSwitchRow("Count Overtime After Done", _settings.CountOvertime, v => { _settings.CountOvertime = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
-            optsCard.Children.Add(BuildSegmentedRow("Completion Sound", new[] { ("Chime", "Chime"), ("Bell", "Bell"), ("Pulse", "Pulse"), ("Off", "Off") }, _settings.DefaultSound, val =>
+                optsStack.Children.Add(BuildPillChoiceRow(null, new[] { ("C", "°C Celsius"), ("F", "°F Fahrenheit") }, _settings.TemperatureUnit, val =>
+                {
+                    _settings.TemperatureUnit = val;
+                    SettingsManager.Save(_settings);
+                    RebuildSettingsBody();
+                }));
+            }
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("24-Hour Clock", null, _settings.Use24HourClock, v => { _settings.Use24HourClock = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("Show Seconds on Clocks", null, _settings.ShowSeconds, v => { _settings.ShowSeconds = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("Auto-Start on Preset Click", "Start countdown immediately on 1 tap", _settings.AutoStartOnPresetClick, v => { _settings.AutoStartOnPresetClick = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("Count Overtime After Done", "Show +MM:SS elapsed after 00:00", _settings.CountOvertime, v => { _settings.CountOvertime = v; SettingsManager.Save(_settings); RebuildSettingsBody(); }));
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildPillChoiceRow("Completion Sound", new[] { ("Chime", "Chime"), ("Bell", "Bell"), ("Pulse", "Pulse"), ("Off", "Off") }, _settings.DefaultSound, val =>
             {
                 _settings.DefaultSound = val;
                 SettingsManager.Save(_settings);
                 ChimeSynthesizer.Play(val);
                 RebuildSettingsBody();
             }));
-            optsCard.Children.Add(BuildSwitchRow("Start with Windows", SettingsManager.IsStartWithWindowsEnabled(), v =>
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("Start with Windows", null, SettingsManager.IsStartWithWindowsEnabled(), v =>
             {
-                SettingsManager.SetStartWithWindows(v);
+                bool ok = SettingsManager.SetStartWithWindows(v);
+                bool actual = SettingsManager.IsStartWithWindowsEnabled();
+                ShowToast(ok ? (actual ? "Start with Windows enabled" : "Start with Windows disabled") : "Failed updating Windows startup", null, 2200);
                 RebuildSettingsBody();
             }));
-            optsCard.Children.Add(BuildSwitchRow("Global Hotkey (Ctrl+Alt+T)", _settings.HotkeysEnabled, v =>
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("Start Minimized to Tray", "Start hidden in tray; otherwise remember last state", _settings.StartMinimized, v =>
+            {
+                _settings.StartMinimized = v;
+                SettingsManager.Save(_settings);
+                ShowToast(v ? "Start minimized enabled" : "Start minimized disabled", null, 2000);
+                RebuildSettingsBody();
+            }));
+            optsStack.Children.Add(CreateHairline());
+
+            optsStack.Children.Add(BuildFluentSwitchRow("Global Hotkey", "Ctrl+Alt+T show / hide", _settings.HotkeysEnabled, v =>
             {
                 _settings.HotkeysEnabled = v;
                 SettingsManager.Save(_settings);
@@ -1852,124 +1922,214 @@ namespace TimePulse
                 if (failed.Count > 0) ShowToast($"Hotkey conflict: {string.Join(", ", failed)}", null, 3000);
                 RebuildSettingsBody();
             }));
-            _settingsBodyPanel.Children.Add(WrapSettingsCard(optsCard));
+            _settingsBodyPanel.Children.Add(WrapSettingsCard(optsStack));
 
-            // 4. UI Size (This Monitor)
-            var scaleCard = CreateSettingsCard($"UI SIZE ({_activeMonitorKey})");
-            var stepRow = new DockPanel { Margin = new Thickness(0, 4, 0, 6) };
-            var minusBtn = CreateControlButton("−", "Decrease scale", () => AdjustMonitorScale(-5));
-            var plusBtn = CreateControlButton("+", "Increase scale", () => AdjustMonitorScale(+5));
-            DockPanel.SetDock(minusBtn, Dock.Left);
-            DockPanel.SetDock(plusBtn, Dock.Right);
-            stepRow.Children.Add(minusBtn);
-            stepRow.Children.Add(plusBtn);
-            var pctTb = new TextBlock
-            {
-                Text = $"{_currentScalePercent}%",
-                FontSize = 12.5,
-                FontWeight = FontWeights.SemiBold,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
+            // 4. UI Size (This Monitor) — exact AudioRoute / CamTune / CalQuick parity
+            var scaleStack = new StackPanel();
+            scaleStack.Children.Add(CreateSettingsHeader("UI SIZE (THIS MONITOR)", "BrushAccent", FormatMonitorLabel(_activeMonitorKey)));
+
+            var stepperGrid = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            stepperGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+            stepperGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            stepperGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+
+            var minusLbl = new TextBlock { Text = "−", FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            minusLbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            var minusBtn = CreateFlatButton(new CornerRadius(7), new Thickness(0, 3, 0, 3));
+            minusBtn.SetResourceReference(Control.BackgroundProperty, "BrushSectionBg");
+            minusBtn.SetResourceReference(Control.BorderBrushProperty, "BrushSectionBorder");
+            minusBtn.ToolTip = "Smaller (Ctrl -)";
+            minusBtn.Content = minusLbl;
+            minusBtn.Click += (_, _) => AdjustMonitorScale(-10);
+
+            var pctTb = new TextBlock { Text = $"{_currentScalePercent}%", FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            Typography.SetNumeralAlignment(pctTb, FontNumeralAlignment.Tabular);
             pctTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
-            stepRow.Children.Add(pctTb);
-            scaleCard.Children.Add(stepRow);
-            scaleCard.Children.Add(BuildSegmentedRow("Presets", new[] { ("100", "100% Normal"), ("125", "125% Touch"), ("145", "145% Large") }, _currentScalePercent.ToString(CultureInfo.InvariantCulture), val =>
+            var resetScaleBtn = CreateFlatButton(new CornerRadius(7), new Thickness(0, 5, 0, 5));
+            resetScaleBtn.Margin = new Thickness(6, 0, 6, 0);
+            resetScaleBtn.Background = Brushes.Transparent;
+            resetScaleBtn.SetResourceReference(Control.BorderBrushProperty, "BrushSectionBorder");
+            resetScaleBtn.ToolTip = "Tap to reset to 100% (Ctrl 0)";
+            resetScaleBtn.Content = pctTb;
+            resetScaleBtn.Click += (_, _) => SetMonitorScale(100);
+
+            var plusLbl = new TextBlock { Text = "+", FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            plusLbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            var plusBtn = CreateFlatButton(new CornerRadius(7), new Thickness(0, 3, 0, 3));
+            plusBtn.SetResourceReference(Control.BackgroundProperty, "BrushSectionBg");
+            plusBtn.SetResourceReference(Control.BorderBrushProperty, "BrushSectionBorder");
+            plusBtn.ToolTip = "Larger (Ctrl +)";
+            plusBtn.Content = plusLbl;
+            plusBtn.Click += (_, _) => AdjustMonitorScale(+10);
+
+            Grid.SetColumn(minusBtn, 0);
+            Grid.SetColumn(resetScaleBtn, 1);
+            Grid.SetColumn(plusBtn, 2);
+            stepperGrid.Children.Add(minusBtn);
+            stepperGrid.Children.Add(resetScaleBtn);
+            stepperGrid.Children.Add(plusBtn);
+            scaleStack.Children.Add(stepperGrid);
+
+            scaleStack.Children.Add(BuildPillChoiceRow(null, new[] { ("100", "100% Normal"), ("125", "125% Touch"), ("145", "145% Large") }, _currentScalePercent.ToString(CultureInfo.InvariantCulture), val =>
             {
                 if (int.TryParse(val, out int p)) SetMonitorScale(p);
             }));
-            _settingsBodyPanel.Children.Add(WrapSettingsCard(scaleCard));
+            _settingsBodyPanel.Children.Add(WrapSettingsCard(scaleStack));
 
-            // 5. Appearance (Theme Sync)
-            string winTag = ThemePalette.IsSystemLightTheme() ? "Windows Light" : "Windows Dark";
-            var themeCard = CreateSettingsCard($"APPEARANCE · {winTag}");
-            themeCard.Children.Add(BuildSegmentedRow("Theme", new[] { ("Auto", "Auto"), ("Dark", "Dark"), ("Light", "Light") }, _settings.ThemePreference, val =>
+            // 5. Appearance (Theme Sync) — exact AudioRoute / CamTune / CalQuick parity
+            string pref = SettingsManager.NormalizeThemePreference(_settings.ThemePreference);
+            string themeTag = pref == "Auto" ? $"Windows {(_isLightTheme ? "Light" : "Dark")}" : pref;
+            var themeStack = new StackPanel();
+            themeStack.Children.Add(CreateSettingsHeader("APPEARANCE", "BrushAccent", themeTag));
+            themeStack.Children.Add(BuildPillChoiceRow(null, new[] { ("Auto", "Auto"), ("Dark", "Dark"), ("Light", "Light") }, pref, val =>
             {
                 _settings.ThemePreference = val;
                 SettingsManager.Save(_settings);
                 ApplyTheme();
                 UpdateLiveTimerAndClocks();
+                string detail = val == "Auto" ? $"Auto ({(_isLightTheme ? "Light" : "Dark")})" : val;
+                ShowToast($"Theme: {detail}", null, 1800);
                 RebuildSettingsBody();
             }));
-            _settingsBodyPanel.Children.Add(WrapSettingsCard(themeCard));
+            _settingsBodyPanel.Children.Add(WrapSettingsCard(themeStack));
 
-            // 6. Utility Row
-            var utilRow = new Grid { Margin = new Thickness(0, 2, 0, 4) };
-            utilRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            utilRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-            utilRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            // 6. Utility Footer Row — exact 50/50 AudioRoute / CamTune / CalQuick parity
+            var utilGrid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 2, 0, 2) };
 
-            var resetPosBtn = CreateControlButton("Reset Position & Size", "Restore 380px width & Auto-fit height", ResetPositionAndSize);
-            Grid.SetColumn(resetPosBtn, 0);
-            utilRow.Children.Add(resetPosBtn);
+            var resetLbl = new TextBlock { Text = "Reset Position & Size", FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center };
+            resetLbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            var resetPosBtn = CreateFlatButton(new CornerRadius(7), new Thickness(6, 6, 6, 6));
+            resetPosBtn.Margin = new Thickness(0, 0, 4, 0);
+            resetPosBtn.SetResourceReference(Control.BackgroundProperty, "BrushControlBg");
+            resetPosBtn.SetResourceReference(Control.BorderBrushProperty, "BrushSectionBorder");
+            resetPosBtn.ToolTip = "Restore 380px width & Auto-fit height";
+            resetPosBtn.Content = resetLbl;
+            resetPosBtn.Click += (_, _) => ResetPositionAndSize();
 
-            var quitBtn = CreateFlatButton(new CornerRadius(8), new Thickness(10, 5, 10, 5));
-            quitBtn.SetResourceReference(Control.BackgroundProperty, "BrushErrorBg");
-            quitBtn.SetResourceReference(Control.BorderBrushProperty, "BrushError");
-            quitBtn.BorderThickness = new Thickness(1);
-            var qLbl = new TextBlock { Text = "Quit App", FontSize = 11.5, FontWeight = FontWeights.SemiBold };
-            qLbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushError");
-            quitBtn.Content = qLbl;
+            var quitLbl = new TextBlock { Text = "Quit App", FontSize = 11.5, FontWeight = FontWeights.Medium, HorizontalAlignment = HorizontalAlignment.Center };
+            quitLbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushError");
+            var quitBtn = CreateFlatButton(new CornerRadius(7), new Thickness(6, 6, 6, 6));
+            quitBtn.Margin = new Thickness(4, 0, 0, 0);
+            quitBtn.SetResourceReference(Control.BackgroundProperty, "BrushControlBg");
+            quitBtn.SetResourceReference(Control.BorderBrushProperty, "BrushSectionBorder");
+            quitBtn.Content = quitLbl;
             quitBtn.Click += (_, _) => { PrepareShutdown(); Application.Current?.Shutdown(); };
-            Grid.SetColumn(quitBtn, 2);
-            utilRow.Children.Add(quitBtn);
 
-            _settingsBodyPanel.Children.Add(utilRow);
+            utilGrid.Children.Add(resetPosBtn);
+            utilGrid.Children.Add(quitBtn);
+            _settingsBodyPanel.Children.Add(utilGrid);
         }
 
-        private StackPanel CreateSettingsCard(string title)
+        private static string FormatMonitorLabel(string deviceName)
         {
-            var sp = new StackPanel();
+            if (string.IsNullOrWhiteSpace(deviceName)) return "Display 1";
+            string upper = deviceName.Trim().ToUpperInvariant();
+            int idx = upper.IndexOf("DISPLAY", StringComparison.Ordinal);
+            if (idx >= 0)
+            {
+                string suffix = upper.Substring(idx + "DISPLAY".Length).Trim();
+                if (!string.IsNullOrEmpty(suffix)) return $"Display {suffix}";
+            }
+            return deviceName;
+        }
+
+        private Grid CreateSettingsHeader(string title, string titleBrushKey, string? rightTag)
+        {
+            var hdr = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
             var tb = new TextBlock
             {
                 Text = title,
                 FontSize = 10.5,
                 FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 0, 4)
+                VerticalAlignment = VerticalAlignment.Center
             };
-            tb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-            sp.Children.Add(tb);
-            return sp;
+            tb.SetResourceReference(TextBlock.ForegroundProperty, titleBrushKey);
+            Grid.SetColumn(tb, 0);
+            hdr.Children.Add(tb);
+
+            if (!string.IsNullOrEmpty(rightTag))
+            {
+                var rt = new TextBlock
+                {
+                    Text = rightTag,
+                    FontSize = 10.5,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                rt.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+                Grid.SetColumn(rt, 1);
+                hdr.Children.Add(rt);
+            }
+            return hdr;
         }
 
         private Border WrapSettingsCard(UIElement child)
         {
             var b = new Border
             {
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(9),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(9, 7, 9, 7),
+                Padding = new Thickness(10, 8, 10, 9),
                 Margin = new Thickness(0, 0, 0, 8),
                 Child = child
             };
-            b.SetResourceReference(Border.BackgroundProperty, "BrushSectionBg");
+            b.SetResourceReference(Border.BackgroundProperty, "BrushControlBg");
             b.SetResourceReference(Border.BorderBrushProperty, "BrushSectionBorder");
             return b;
         }
 
-        private DockPanel BuildSwitchRow(string label, bool isOn, Action<bool> onChanged)
+        private Border CreateHairline()
         {
-            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
-            var swBtn = BuildFluentSwitch(isOn, () => onChanged(!isOn));
-            DockPanel.SetDock(swBtn, Dock.Right);
-            row.Children.Add(swBtn);
-
-            var tb = new TextBlock { Text = label, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
-            tb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
-            row.Children.Add(tb);
-            return row;
+            var b = new Border { Height = 1, Margin = new Thickness(0, 2, 0, 2) };
+            b.SetResourceReference(Border.BackgroundProperty, "BrushSectionBorder");
+            return b;
         }
 
-        private Button BuildFluentSwitch(bool isOn, Action onClick)
+        private Button CreateSubtleActionButton(string text, string tooltip, Action onClick)
         {
-            var btn = CreateFlatButton(new CornerRadius(10), new Thickness(0));
-            btn.Width = 38;
-            btn.Height = 20;
-            btn.BorderThickness = new Thickness(1);
-            btn.SetResourceReference(Control.BackgroundProperty, isOn ? "BrushAccent" : "BrushSwitchTrackOff");
-            btn.SetResourceReference(Control.BorderBrushProperty, isOn ? "BrushAccent" : "BrushSwitchBorderOff");
+            var btn = CreateFlatButton(new CornerRadius(6), new Thickness(7, 3, 7, 3));
+            btn.ToolTip = tooltip;
+            btn.SetResourceReference(Control.BackgroundProperty, "BrushSectionBg");
+            btn.SetResourceReference(Control.BorderBrushProperty, "BrushSectionBorder");
+            var tb = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeights.Medium };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            btn.Content = tb;
+            btn.Click += (_, _) => onClick();
+            return btn;
+        }
 
-            var track = new Grid { Width = 36, Height = 18 };
+        private Button BuildFluentSwitchRow(string label, string? sublabel, bool isOn, Action<bool> onChanged)
+        {
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var textCol = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var mainTb = new TextBlock { Text = label, FontSize = 11.5, FontWeight = FontWeights.Medium };
+            mainTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            textCol.Children.Add(mainTb);
+            if (!string.IsNullOrEmpty(sublabel))
+            {
+                var subTb = new TextBlock { Text = sublabel, FontSize = 10 };
+                subTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+                textCol.Children.Add(subTb);
+            }
+            Grid.SetColumn(textCol, 0);
+            grid.Children.Add(textCol);
+
+            var track = new Border
+            {
+                Width = 38,
+                Height = 20,
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            track.SetResourceReference(Border.BackgroundProperty, isOn ? "BrushAccent" : "BrushSwitchTrackOff");
+            track.SetResourceReference(Border.BorderBrushProperty, isOn ? "BrushAccent" : "BrushSwitchBorderOff");
+
             var knob = new Ellipse
             {
                 Width = 14,
@@ -1979,46 +2139,53 @@ namespace TimePulse
                 Margin = new Thickness(2, 0, 2, 0)
             };
             knob.SetResourceReference(Shape.FillProperty, isOn ? "BrushAccentFg" : "BrushSwitchKnobOff");
-            track.Children.Add(knob);
-            btn.Content = track;
-            btn.Click += (_, _) => onClick();
-            return btn;
+            track.Child = knob;
+            Grid.SetColumn(track, 1);
+            grid.Children.Add(track);
+
+            var rowBtn = CreateFlatButton(new CornerRadius(6), new Thickness(2, 5, 2, 5));
+            rowBtn.Background = Brushes.Transparent;
+            rowBtn.BorderBrush = Brushes.Transparent;
+            rowBtn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            rowBtn.Content = grid;
+            rowBtn.Click += (_, _) => onChanged(!isOn);
+            return rowBtn;
         }
 
-        private StackPanel BuildSegmentedRow(string label, (string Key, string Label)[] options, string current, Action<string> onSelect)
+        private StackPanel BuildPillChoiceRow(string? label, (string Key, string Label)[] options, string current, Action<string> onSelect)
         {
-            var wrap = new StackPanel { Margin = new Thickness(0, 4, 0, 4) };
-            var lbl = new TextBlock { Text = label, FontSize = 11, Margin = new Thickness(0, 0, 0, 4) };
-            lbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-            wrap.Children.Add(lbl);
-
-            var bar = new Border
+            var wrap = new StackPanel { Margin = new Thickness(0, string.IsNullOrEmpty(label) ? 2 : 4, 0, 4) };
+            if (!string.IsNullOrEmpty(label))
             {
-                CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(2)
-            };
-            bar.SetResourceReference(Border.BackgroundProperty, "BrushControlBg");
-            bar.SetResourceReference(Border.BorderBrushProperty, "BrushControlBorder");
+                var lbl = new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.Medium, Margin = new Thickness(2, 0, 0, 5) };
+                lbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+                wrap.Children.Add(lbl);
+            }
 
             var grid = new UniformGrid { Rows = 1, Columns = options.Length };
-            foreach (var opt in options)
+            for (int i = 0; i < options.Length; i++)
             {
+                var opt = options[i];
                 bool active = string.Equals(opt.Key, current, StringComparison.OrdinalIgnoreCase);
                 string key = opt.Key;
-                var b = CreateFlatButton(new CornerRadius(6), new Thickness(4, 3, 4, 3));
-                b.BorderThickness = new Thickness(0);
-                if (active) b.SetResourceReference(Control.BackgroundProperty, "BrushAccent");
-                else b.Background = Brushes.Transparent;
+                var b = CreateFlatButton(new CornerRadius(6), new Thickness(4, 4, 4, 4));
+                b.Margin = new Thickness(i == 0 ? 0 : 3, 0, i == options.Length - 1 ? 0 : 3, 0);
+                b.SetResourceReference(Control.BackgroundProperty, active ? "BrushAccentBg" : "BrushSectionBg");
+                b.SetResourceReference(Control.BorderBrushProperty, active ? "BrushAccent" : "BrushSectionBorder");
 
-                var t = new TextBlock { Text = opt.Label, FontSize = 11, FontWeight = FontWeights.Medium, HorizontalAlignment = HorizontalAlignment.Center };
-                t.SetResourceReference(TextBlock.ForegroundProperty, active ? "BrushAccentFg" : "BrushTextSecondary");
+                var t = new TextBlock
+                {
+                    Text = opt.Label,
+                    FontSize = 10.5,
+                    FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                t.SetResourceReference(TextBlock.ForegroundProperty, active ? "BrushAccent" : "BrushTextSecondary");
                 b.Content = t;
                 b.Click += (_, _) => onSelect(key);
                 grid.Children.Add(b);
             }
-            bar.Child = grid;
-            wrap.Children.Add(bar);
+            wrap.Children.Add(grid);
             return wrap;
         }
 
