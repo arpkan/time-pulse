@@ -20,64 +20,17 @@ namespace TimePulse
             Converters = { new JsonStringEnumConverter() }
         };
 
-        private static string PortableDir =>
+        public static string ActiveDataDir =>
             Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
 
-        private static string FallbackDir =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TimePulse");
-
-        private static string? _activeDir;
-        public static string ActiveDataDir => _activeDir ??= IsDirectoryWritable(PortableDir)
-            ? PortableDir
-            : FallbackDir;
-
         public static string ActiveSettingsPath => Path.Combine(ActiveDataDir, "timepulse-settings.json");
-        public static string FallbackSettingsPath => Path.Combine(FallbackDir, "timepulse-settings.json");
         public static string ActiveWeatherCachePath => Path.Combine(ActiveDataDir, "timepulse-weather-cache.json");
-
-        private static bool IsDirectoryWritable(string dir)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(dir)) return false;
-                Directory.CreateDirectory(dir);
-                string probe = Path.Combine(dir, ".tp_write_probe_" + Environment.ProcessId + ".tmp");
-                using (File.Create(probe, 1, FileOptions.DeleteOnClose)) { }
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
 
         public static WidgetSettings Load()
         {
             try
             {
                 WidgetSettings? settings = TryReadSettingsFile(ActiveSettingsPath);
-
-                // Migrate legacy portable settings.json only if it actually belongs to TimePulse
-                if (settings == null)
-                {
-                    string legacyPath = Path.Combine(ActiveDataDir, "settings.json");
-                    if (File.Exists(legacyPath))
-                    {
-                        string raw = File.ReadAllText(legacyPath);
-                        if (raw.Contains("\"TimeZones\"", StringComparison.OrdinalIgnoreCase) &&
-                            raw.Contains("\"TimerPresets\"", StringComparison.OrdinalIgnoreCase))
-                        {
-                            settings = JsonSerializer.Deserialize<WidgetSettings>(raw, JsonOptions);
-                        }
-                    }
-                }
-
-                // Fall back to %APPDATA%\TimePulse so newly downloaded binaries in another folder retain position & presets
-                if (settings == null && !string.Equals(ActiveSettingsPath, FallbackSettingsPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    settings = TryReadSettingsFile(FallbackSettingsPath);
-                }
-
                 settings ??= new WidgetSettings();
                 Normalize(settings);
                 return settings;
@@ -291,10 +244,6 @@ namespace TimePulse
                 {
                     string json = JsonSerializer.Serialize(settings, JsonOptions);
                     WriteAtomicText(ActiveSettingsPath, json);
-                    if (!string.Equals(ActiveSettingsPath, FallbackSettingsPath, StringComparison.OrdinalIgnoreCase))
-                    {
-                        try { WriteAtomicText(FallbackSettingsPath, json); } catch { }
-                    }
                 }
             }
             catch { }

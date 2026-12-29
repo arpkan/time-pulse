@@ -110,7 +110,7 @@ Grab the latest standalone binary from [**GitHub Releases**](https://github.com/
 - **`TimePulse-win-arm64.exe`** — Native Windows 11 ARM64 (Snapdragon / Copilot+ PCs)
 - **`TimePulse-win-x64.exe`** — Native Windows 11 x64 (Intel / AMD PCs)
 
-No installer, admin rights, or .NET runtime required — double-click to launch. Settings (`timepulse-settings.json`) and offline weather cache (`timepulse-weather-cache.json`) save right next to the executable (with automatic `%APPDATA%\TimePulse` fallback in read-only folders).
+No installer, admin rights, or .NET runtime required — double-click to launch. Settings (`timepulse-settings.json`) and offline weather cache (`timepulse-weather-cache.json`) save purely portably right beside the executable.
 
 ### Option 2: Build from Source
 Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on Windows 11:
@@ -136,7 +136,7 @@ time-pulse/
 ├── .github/workflows/build-and-release.yml # Automated CI build, --selftest & GitHub Release + SHA-256
 ├── assets/                                 # Fluent Layered Glass app/tray icons & preview screenshots
 ├── src/
-│   ├── App.cs                              # Single-instance mutex, wakeup event & 28-case --selftest
+│   ├── App.cs                              # Single-instance mutex, wakeup event & 29-case --selftest
 │   ├── ChimeSynthesizer.cs                 # In-memory 16-bit PCM WAV chimes via winmm.dll PlaySound
 │   ├── HotkeyManager.cs                    # Win32 global hotkey (Ctrl+Alt+T show/hide)
 │   ├── MainWindow.cs                       # Single-card UI, 96×96 dial, locked Settings & floating popovers

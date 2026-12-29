@@ -172,6 +172,13 @@ namespace TimePulse
                       && MainWindow.ComputeShouldStartMinimized(startMinimized: false, lastWindowVisible: false);
             Check(visOk, "StartMinimized & LastWindowVisible startup visibility logic matches suite contract");
 
+            // 7d. Pure-portable storage paths beside exe only (no %APPDATA%)
+            string exeDir = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+            bool portableOk = string.Equals(SettingsManager.ActiveDataDir, exeDir, StringComparison.OrdinalIgnoreCase)
+                           && string.Equals(Path.GetFileName(SettingsManager.ActiveSettingsPath), "timepulse-settings.json", StringComparison.Ordinal)
+                           && string.Equals(Path.GetFileName(SettingsManager.ActiveWeatherCachePath), "timepulse-weather-cache.json", StringComparison.Ordinal);
+            Check(portableOk, "Pure-portable timepulse-* storage paths resolve beside exe");
+
             // 8. SettingsManager.Normalize invariants
             var badSettings = new WidgetSettings
             {
