@@ -15,7 +15,7 @@ namespace TimePulse
         public int ContractApiVersion => SnapContractVersion.Current;
         public string Id => "timepulse";
         public string DisplayName => "TimePulse";
-        public string Version => "1.2.0";
+        public string Version => "1.2.1";
         public string DefaultHotkey => "Ctrl+Alt+T";
         public string AccentColorHex => "#FB923C";
         public bool SupportsSideDrawer => false;
@@ -63,6 +63,7 @@ namespace TimePulse
                     HasAlert = hasAlert
                 });
             };
+            _hostWindow.EmbeddedCloseSettingsRequested += () => host.RequestSettingsToggle();
             _hostWindow.ApplyEmbeddedTheme(host.IsLightTheme);
         }
 

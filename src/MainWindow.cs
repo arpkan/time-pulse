@@ -41,6 +41,7 @@ namespace TimePulse
         private Border? _embeddedSettingsHost;
 
         public event Action<int, string?, string?, bool>? EmbeddedBadgeChanged;
+        public event Action? EmbeddedCloseSettingsRequested;
 
         private readonly DispatcherTimer _tickTimer;
         private readonly DispatcherTimer _weatherPollTimer;
@@ -368,7 +369,7 @@ namespace TimePulse
             if (_overlayScrim.Parent is Panel p2) p2.Children.Remove(_overlayScrim);
             if (_toastBorder.Parent is Panel p3) p3.Children.Remove(_toastBorder);
 
-            _embeddedMainHost = new Grid();
+            _embeddedMainHost = new Grid { LayoutTransform = _uiScale };
             TextElement.SetFontFamily(_embeddedMainHost, UiFont);
             _embeddedMainHost.Children.Add(_mainContentGrid);
             _embeddedMainHost.Children.Add(_overlayScrim);
@@ -388,7 +389,7 @@ namespace TimePulse
             _settingsView.Visibility = Visibility.Visible;
             RebuildSettingsBody();
 
-            _embeddedSettingsHost = new Border { Child = _settingsView };
+            _embeddedSettingsHost = new Border { Child = _settingsView, LayoutTransform = _uiScale };
             ThemePalette.ApplyToResources(_embeddedSettingsHost.Resources, _isLightTheme);
             return _embeddedSettingsHost;
         }
@@ -502,7 +503,7 @@ namespace TimePulse
                 {
                     bool next = !SettingsManager.IsStartWithWindowsEnabled();
                     SettingsManager.SetStartWithWindows(next);
-                    if (_settingsOpen) RebuildSettingsBody();
+                    if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
                 };
                 _tray.ResetPositionAndSizeRequested += ResetPositionAndSize;
                 _tray.ExitRequested += () =>
@@ -581,7 +582,7 @@ namespace TimePulse
                 {
                     ApplyTheme();
                     RefreshMainView();
-                    if (_settingsOpen) RebuildSettingsBody();
+                    if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
                 });
             }
         }
@@ -1879,7 +1880,7 @@ namespace TimePulse
             }
             SettingsManager.Save(_settings);
             RebuildPresetChips();
-            if (_settingsOpen) RebuildSettingsBody();
+            if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
             UpdateLiveTimerAndClocks();
 
             ShowToast($"Deleted \"{removed.Name}\"", new[]
@@ -1898,7 +1899,7 @@ namespace TimePulse
             SettingsManager.Save(_settings);
             HideToast();
             RebuildPresetChips();
-            if (_settingsOpen) RebuildSettingsBody();
+            if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
         }
 
         private void ToggleTemperatureUnit()
@@ -1906,7 +1907,7 @@ namespace TimePulse
             _settings.TemperatureUnit = string.Equals(_settings.TemperatureUnit, "C", StringComparison.OrdinalIgnoreCase) ? "F" : "C";
             SettingsManager.Save(_settings);
             RebuildZoneCards();
-            if (_settingsOpen) RebuildSettingsBody();
+            if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
             ShowToast($"Temperature unit: °{_settings.TemperatureUnit}", null, 1800);
         }
 
@@ -1920,7 +1921,7 @@ namespace TimePulse
                     if (ok)
                     {
                         RebuildZoneCards();
-                        if (_settingsOpen) RebuildSettingsBody();
+                        if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
                         if (manual) ShowToast("Weather synced via Open-Meteo", null, 2100);
                     }
                     else if (manual)
@@ -1948,6 +1949,11 @@ namespace TimePulse
         private void ToggleSettings()
         {
             CloseModal();
+            if (_isEmbeddedHost)
+            {
+                EmbeddedCloseSettingsRequested?.Invoke();
+                return;
+            }
             if (!_settingsOpen)
             {
                 // Lock _mainCard.Height to exact current height BEFORE swapping to Settings so DeltaH == 0 px
@@ -2661,7 +2667,7 @@ namespace TimePulse
             SettingsManager.Save(_settings);
             CloseModal();
             RebuildZoneCards();
-            if (_settingsOpen) RebuildSettingsBody();
+            if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
             ShowToast($"Slot {_editingZoneIndex + 1} set to {alias}", null, 2200);
             if (_settings.ShowWeather) _ = RefreshWeatherAsync(manual: false);
         }
@@ -2817,7 +2823,7 @@ namespace TimePulse
                 else
                 {
                     RebuildPresetChips();
-                    if (_settingsOpen) RebuildSettingsBody();
+                    if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
                     ShowToast($"Saved preset \"{_presetDraft.Name}\"", null, 2200);
                 }
             }
@@ -2881,7 +2887,7 @@ namespace TimePulse
                     CloseModal();
                     RebuildZoneCards();
                     RebuildPresetChips();
-                    if (_settingsOpen) RebuildSettingsBody();
+                    if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
                 };
                 grid.Children.Add(b);
             }
@@ -3243,7 +3249,7 @@ namespace TimePulse
             SettingsManager.Save(_settings);
             ApplyMonitorConstraints();
             ClampToActiveMonitorWorkArea();
-            if (_settingsOpen) RebuildSettingsBody();
+            if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
             ShowToast($"UI Scale: {clamped}%", null, 1600);
         }
 
