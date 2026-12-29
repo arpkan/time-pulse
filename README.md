@@ -23,24 +23,24 @@ Built as a design-matched sibling app to [**AudioRoute**](https://github.com/arp
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/timepulse-dark.png" alt="TimePulse Dark Mode — 3-Col Grid and 96x96 Visual Timer Dial" width="360" />
+      <img src="assets/timepulse-dark.png" alt="TimePulse Dark Mode — 3-Col Grid and 96x96 Visual Timer Dial" width="320" />
       <br />
       <sub><strong>Dark Mode (3-Col Grid)</strong> — Space-optimized world clocks with clickable <code>°C/°F</code> weather chips, live header countdown pill, and prominent <code>96×96</code> Emerald timer dial</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/timepulse-light.png" alt="TimePulse Light Mode — 3-Row Strip and Amber Wrap-Up Timer" width="360" />
+      <img src="assets/timepulse-light.png" alt="TimePulse Light Mode — 3-Row Strip and Amber Wrap-Up Timer" width="320" />
       <br />
       <sub><strong>Light Mode (3-Row Strip)</strong> — Live Windows 11 theme sync, expanded city &amp; weather condition rows, and proportional Amber wrap-up dial</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/timepulse-settings.png" alt="TimePulse Locked-Height Scrollable Settings" width="360" />
+      <img src="assets/timepulse-settings.png" alt="TimePulse Locked-Height Scrollable Settings" width="320" />
       <br />
       <sub><strong>Locked-Height Settings (<code>ΔH = 0 px</code>)</strong> — Sticky <code>← Back</code> header above a slim Fluent scrollbar that never expands the floating card</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/timepulse-preset.png" alt="TimePulse Zero-Shift Floating Preset Creator Popover" width="360" />
+      <img src="assets/timepulse-preset.png" alt="TimePulse Zero-Shift Floating Preset Creator Popover" width="320" />
       <br />
       <sub><strong>Zero-Shift Floating Popovers (<code>ΔY = 0 px</code>)</strong> — Create custom 1-tap presets (<code>1m</code>–<code>180m</code>, Pomodoro cycles, 8-color dots) over a click-away scrim</sub>
     </td>

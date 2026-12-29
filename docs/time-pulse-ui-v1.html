@@ -1465,14 +1465,14 @@
 
           return `
             <div onclick="openZoneModal(${idx})" title="${tooltip}"
-              class="btn-semantic text-left rounded-[10px] px-2 py-1.5 flex flex-col justify-between gap-1 cursor-pointer min-w-0"
+              class="btn-semantic text-left rounded-[10px] px-1.5 py-1.5 flex flex-col justify-between gap-1 cursor-pointer min-w-0"
               style="background:var(--w-control);border:1px solid ${z.isHome ? 'var(--w-accent)' : 'var(--w-control-border)'};">
-              <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center justify-between gap-0.5">
                 <div class="flex items-center gap-1 min-w-0">
                   <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${z.color};"></span>
-                  <span class="text-xs font-semibold truncate" style="color:var(--w-text);">${z.alias}</span>
+                  <span class="font-semibold truncate" style="font-size:11px;color:var(--w-text);">${z.alias}</span>
                 </div>
-                <span class="shrink-0 tabular-nums" style="font-size:10px;color:var(--w-muted);">${delta.label}</span>
+                <span class="shrink-0 tabular-nums" style="font-size:9.5px;color:var(--w-muted);">${delta.label}</span>
               </div>
               <div id="tz-time-${idx}" class="font-semibold tabular-nums tracking-tight leading-none py-0.5"
                 style="font-size:${state.showSeconds || !state.use24h ? '15px' : '19px'};color:var(--w-text);">
@@ -1627,137 +1627,143 @@
           <span class="fluent-switch-knob" style="left:${on ? '20px' : '2px'};background:${on ? 'var(--w-accent-fg)' : 'var(--w-switch-knob-off)'};"></span>
         </button>`;
 
+      const pillBtn = (active, onClick, lbl) => `
+        <button onclick="${onClick}" class="flex-1 py-1 rounded-md text-xs cursor-pointer"
+          style="font-size:10.5px;${active
+            ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);font-weight:600;'
+            : 'background:var(--w-section);color:var(--w-muted);border:1px solid var(--w-section-border);font-weight:400;'}">${lbl}</button>`;
+
       const zoneRows = state.zones.map((z, idx) => `
-        <div class="flex items-center justify-between gap-2 py-1">
+        <div class="flex items-center justify-between gap-2 py-1.5" ${idx > 0 ? 'style="border-top:1px solid var(--w-section-border);"' : ''}>
           <div class="flex items-center gap-2 min-w-0">
             <button onclick="openColorModal('zone', '${z.id}')" title="Pick dot color" class="w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer"
               style="background:${z.color};border:1.5px solid var(--w-card-border);"></button>
             <div class="min-w-0">
               <div class="text-xs font-medium truncate" style="color:var(--w-text);">Slot ${idx + 1}: ${z.alias} ${z.isHome ? '<span style="color:var(--w-accent);">(Home)</span>' : ''}</div>
-              <div class="text-xs truncate" style="font-size:11px;color:var(--w-muted);">${z.iana}${z.weather ? ` · ${formatTemp(z.weather.tempC, true)} ${z.weather.label}` : ''}</div>
+              <div class="truncate" style="font-size:10px;color:var(--w-muted);">${z.iana}${z.weather ? ` · ${formatTemp(z.weather.tempC, true)} ${z.weather.label}` : ''}</div>
             </div>
           </div>
-          <button onclick="openZoneModal(${idx})" class="btn-semantic px-2 py-0.5 rounded-md text-xs font-medium cursor-pointer shrink-0"
-            style="background:var(--w-control);color:var(--w-accent);border:1px solid var(--w-control-border);">Change</button>
+          <button onclick="openZoneModal(${idx})" class="btn-semantic px-2 py-0.5 rounded-md font-medium cursor-pointer shrink-0"
+            style="font-size:11px;background:var(--w-section);color:var(--w-text);border:1px solid var(--w-section-border);">Change</button>
         </div>
       `).join('');
 
-      const presetRows = state.presets.map(p => `
-        <div class="flex items-center justify-between gap-2 py-1">
+      const presetRows = state.presets.map((p, idx) => `
+        <div class="flex items-center justify-between gap-2 py-1.5" ${idx > 0 ? 'style="border-top:1px solid var(--w-section-border);"' : ''}>
           <div class="flex items-center gap-2 min-w-0">
             <button onclick="openColorModal('preset', '${p.id}')" title="Pick preset color" class="w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer"
               style="background:${p.color};border:1.5px solid var(--w-card-border);"></button>
-            <span class="text-xs font-medium truncate" style="color:var(--w-text);">${p.name}</span>
-            <span class="text-xs tabular-nums" style="font-size:11px;color:var(--w-muted);">${formatTimer(p.durationSec)}${p.breakSec ? ` · ${p.cycles}×` : ''}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-medium truncate" style="color:var(--w-text);">${p.name}</div>
+              <div class="tabular-nums truncate" style="font-size:10px;color:var(--w-muted);">${formatTimer(p.durationSec)}${p.breakSec ? ` · ${p.breakSec / 60}m break · ${p.cycles}×` : ''}</div>
+            </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button onclick="openPresetModal('${p.id}')" class="btn-semantic px-1.5 py-0.5 rounded text-xs cursor-pointer"
-              style="background:var(--w-control);color:var(--w-muted);border:1px solid var(--w-control-border);">Edit</button>
-            <button onclick="deletePreset('${p.id}', event)" class="btn-semantic px-1.5 py-0.5 rounded text-xs cursor-pointer"
-              style="color:var(--w-error);">×</button>
+            <button onclick="openPresetModal('${p.id}')" class="btn-semantic px-2 py-0.5 rounded-md cursor-pointer"
+              style="font-size:11px;background:var(--w-section);color:var(--w-text);border:1px solid var(--w-section-border);">Edit</button>
+            <button onclick="deletePreset('${p.id}', event)" class="btn-semantic px-1.5 py-0.5 rounded-md cursor-pointer"
+              style="font-size:11px;background:var(--w-section);color:var(--w-muted);border:1px solid var(--w-section-border);">×</button>
           </div>
         </div>
       `).join('');
 
-      const layoutBtns = [['grid', '3-Col Grid'], ['rows', '3-Row Strip']].map(([m, lbl]) => `
-        <button onclick="state.clockLayout='${m}';render();" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
-          style="${state.clockLayout === m ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${lbl}</button>
-      `).join('');
-
-      const unitBtns = [['C', '°C Celsius'], ['F', '°F Fahrenheit']].map(([u, lbl]) => `
-        <button onclick="state.tempUnit='${u}';render();" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
-          style="${state.tempUnit === u ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${lbl}</button>
-      `).join('');
-
-      const soundBtns = ['Chime', 'Bell', 'Pulse', 'Off'].map(s => `
-        <button onclick="state.soundMode='${s}';render();" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
-          style="${state.soundMode === s ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${s}</button>
-      `).join('');
-
-      const themeBtns = ['Auto', 'Dark', 'Light'].map(tp => `
-        <button onclick="setThemePref('${tp}')" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
-          style="${state.themePref === tp ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${tp}</button>
-      `).join('');
+      const layoutBtns = [['grid', '3-Col Grid'], ['rows', '3-Row Strip']].map(([m, lbl]) => pillBtn(state.clockLayout === m, `state.clockLayout='${m}';render();`, lbl)).join('');
+      const unitBtns = [['C', '°C Celsius'], ['F', '°F Fahrenheit']].map(([u, lbl]) => pillBtn(state.tempUnit === u, `state.tempUnit='${u}';render();`, lbl)).join('');
+      const soundBtns = ['Chime', 'Bell', 'Pulse', 'Off'].map(s => pillBtn(state.soundMode === s, `state.soundMode='${s}';render();`, s)).join('');
+      const themeBtns = ['Auto', 'Dark', 'Light'].map(tp => pillBtn(state.themePref === tp, `setThemePref('${tp}')`, tp)).join('');
 
       const liveThemeTag = state.themePref === 'Auto'
         ? (state.widgetTheme === 'dark' ? 'Windows Dark' : 'Windows Light')
         : state.themePref;
 
       return `
-        <!-- Sticky Settings Top Bar (Always Visible while Scrolling) -->
-        <div class="flex items-center justify-between pb-1.5 mb-2 shrink-0" style="border-bottom:1px solid var(--w-section-border);">
-          <button onclick="toggleSettings()" class="btn-semantic px-2 py-0.5 rounded-md text-xs font-medium cursor-pointer" style="color:var(--w-accent);">← Back</button>
-          <span class="text-xs font-semibold uppercase tracking-wider" style="color:var(--w-muted);">Settings</span>
-          <span class="text-xs tabular-nums" style="font-size:10.5px;color:var(--w-muted);">Scroll ↕</span>
-        </div>
-
-        <!-- Scrollable Settings Viewport Strictly Locked to Main Card Height (ΔH = 0 px) -->
-        <div class="widget-scroll flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1 pb-1">
-
-          <div class="rounded-[11px] p-2.5 space-y-1.5" style="background:var(--w-section);border:1px solid var(--w-section-border);">
-            <div class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">World Time Zones &amp; Cities (3 Slots)</div>
-            <div class="divide-y" style="border-color:var(--w-section-border);">${zoneRows}</div>
+        <!-- Outer Settings Container matching AudioRoute / CamTune / CalQuick -->
+        <div class="flex-1 min-h-0 flex flex-col rounded-[11px] p-2.5 overflow-hidden" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+          <!-- Sticky Top Bar: <- Back | SETTINGS -->
+          <div class="grid grid-cols-3 items-center mb-2.5 shrink-0">
+            <div class="flex justify-start">
+              <button onclick="toggleSettings()" class="btn-semantic px-2.5 py-1 rounded-[6px] text-xs font-medium cursor-pointer"
+                style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-section-border);">← Back</button>
+            </div>
+            <span class="text-center font-semibold uppercase tracking-wider" style="font-size:11.5px;color:var(--w-muted);">Settings</span>
+            <span></span>
           </div>
 
-          <div class="rounded-[11px] p-2.5 space-y-1.5" style="background:var(--w-section);border:1px solid var(--w-section-border);">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">Productivity Timer Presets</span>
-              <button onclick="openPresetModal(null)" class="px-2 py-0.5 rounded-md text-xs font-semibold cursor-pointer" style="background:var(--w-accent);color:var(--w-accent-fg);">+ New</button>
-            </div>
-            <div>${presetRows}</div>
-          </div>
+          <!-- Scrollable Settings Viewport Strictly Locked to Main Card Height (ΔH = 0 px) -->
+          <div class="widget-scroll flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
 
-          <div class="rounded-[11px] p-2.5 space-y-2" style="background:var(--w-section);border:1px solid var(--w-section-border);">
-            <div class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">Clocks, Weather &amp; Timers</div>
-            <div class="space-y-1">
-              <div class="flex items-center justify-between text-xs"><span style="color:var(--w-muted);">City Cards Layout</span><span class="text-xs" style="color:var(--w-accent);">${state.clockLayout === 'grid' ? '3-Col Grid' : '3-Row Strip'}</span></div>
-              <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${layoutBtns}</div>
+            <div class="rounded-[9px] px-2.5 py-2 space-y-1" style="background:var(--w-control);border:1px solid var(--w-section-border);">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-accent);">World Time Zones</span>
+                <span style="font-size:10.5px;color:var(--w-muted);">${state.zones.length} slots</span>
+              </div>
+              <div>${zoneRows}</div>
             </div>
-            <div class="flex items-center justify-between text-xs"><span>Show Weather on Clocks (Open-Meteo)</span>${sw(state.showWeather, 'state.showWeather=!state.showWeather;render();')}</div>
-            <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${unitBtns}</div>
-            <div class="flex items-center justify-between text-xs"><span>24-Hour Clock</span>${sw(state.use24h, 'state.use24h=!state.use24h;render();')}</div>
-            <div class="flex items-center justify-between text-xs"><span>Show Seconds on Clocks</span>${sw(state.showSeconds, 'state.showSeconds=!state.showSeconds;render();')}</div>
-            <div class="flex items-center justify-between text-xs"><span>Auto-Start on Preset Click</span>${sw(state.autoStartPreset, 'state.autoStartPreset=!state.autoStartPreset;render();')}</div>
-            <div class="flex items-center justify-between text-xs"><span>Count Overtime After Done</span>${sw(state.overtimeEnabled, 'state.overtimeEnabled=!state.overtimeEnabled;render();')}</div>
-            <div class="space-y-1 pt-0.5">
-              <div class="flex items-center justify-between text-xs"><span style="color:var(--w-muted);">Completion Sound</span><span class="text-xs" style="color:var(--w-accent);">${state.soundMode}</span></div>
-              <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${soundBtns}</div>
-            </div>
-            <div class="flex items-center justify-between text-xs"><span>Start with Windows</span>${sw(state.startup, 'state.startup=!state.startup;render();')}</div>
-            <div class="flex items-center justify-between text-xs"><span>Global Hotkey (<code>Ctrl+Alt+T</code>)</span>${sw(state.hotkeys, 'state.hotkeys=!state.hotkeys;render();')}</div>
-          </div>
 
-          <div class="rounded-[11px] p-2.5 space-y-2" style="background:var(--w-section);border:1px solid var(--w-section-border);">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">UI Size (This Monitor)</span>
-              <span style="color:var(--w-muted);">Display 1</span>
+            <div class="rounded-[9px] px-2.5 py-2 space-y-1" style="background:var(--w-control);border:1px solid var(--w-section-border);">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-success);">Timer Presets</span>
+                <button onclick="openPresetModal(null)" class="px-2 py-0.5 rounded-[6px] font-semibold cursor-pointer"
+                  style="font-size:10.5px;background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);">+ New</button>
+              </div>
+              <div>${presetRows}</div>
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <button onclick="adjustScale(-5)" class="btn-semantic w-8 h-7 rounded-lg font-bold cursor-pointer" style="background:var(--w-control);border:1px solid var(--w-control-border);">−</button>
-              <button onclick="setScale(100)" title="Click to reset to 100%" class="font-semibold tabular-nums text-xs cursor-pointer" style="color:var(--w-text);">${state.scale}%</button>
-              <button onclick="adjustScale(5)" class="btn-semantic w-8 h-7 rounded-lg font-bold cursor-pointer" style="background:var(--w-control);border:1px solid var(--w-control-border);">+</button>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 text-xs">
-              ${[[100,'100% Normal'],[125,'125% Touch'],[145,'145% Large']].map(([v,lbl]) => `
-                <button onclick="setScale(${v})" class="py-1 rounded-md cursor-pointer"
-                  style="${state.scale === v ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);' : 'background:var(--w-control);color:var(--w-muted);border:1px solid var(--w-control-border);'}">${lbl}</button>
-              `).join('')}
-            </div>
-          </div>
 
-          <div class="rounded-[11px] p-2.5 space-y-1.5" style="background:var(--w-section);border:1px solid var(--w-section-border);">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">Appearance</span>
-              <span class="text-xs" style="color:var(--w-accent);">${liveThemeTag}</span>
+            <div class="rounded-[9px] px-2.5 py-2 space-y-1.5" style="background:var(--w-control);border:1px solid var(--w-section-border);">
+              <div class="font-semibold uppercase tracking-wider mb-1" style="font-size:10.5px;color:var(--w-accent);">Clocks, Weather &amp; Timers</div>
+              <div class="space-y-1.5">
+                <div class="text-xs font-medium" style="color:var(--w-text);">City Cards Layout</div>
+                <div class="flex gap-1.5">${layoutBtns}</div>
+              </div>
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);">
+                <div><div class="font-medium">Show Weather</div><div style="font-size:10px;color:var(--w-muted);">Live Open-Meteo temperatures &amp; icons</div></div>
+                ${sw(state.showWeather, 'state.showWeather=!state.showWeather;render();')}
+              </div>
+              ${state.showWeather ? `<div class="flex gap-1.5">${unitBtns}</div>` : ''}
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);"><span class="font-medium">24-Hour Clock</span>${sw(state.use24h, 'state.use24h=!state.use24h;render();')}</div>
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);"><span class="font-medium">Show Seconds on Clocks</span>${sw(state.showSeconds, 'state.showSeconds=!state.showSeconds;render();')}</div>
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);"><span class="font-medium">Auto-Start on Preset Click</span>${sw(state.autoStartPreset, 'state.autoStartPreset=!state.autoStartPreset;render();')}</div>
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);"><span class="font-medium">Count Overtime After Done</span>${sw(state.overtimeEnabled, 'state.overtimeEnabled=!state.overtimeEnabled;render();')}</div>
+              <div class="pt-1.5 space-y-1.5" style="border-top:1px solid var(--w-section-border);">
+                <div class="text-xs font-medium" style="color:var(--w-text);">Completion Sound</div>
+                <div class="flex gap-1.5">${soundBtns}</div>
+              </div>
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);"><span class="font-medium">Start with Windows</span>${sw(state.startup, 'state.startup=!state.startup;render();')}</div>
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);">
+                <div><div class="font-medium">Global Hotkey</div><div style="font-size:10px;color:var(--w-muted);">Ctrl+Alt+T show / hide</div></div>
+                ${sw(state.hotkeys, 'state.hotkeys=!state.hotkeys;render();')}
+              </div>
             </div>
-            <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${themeBtns}</div>
-          </div>
 
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <button onclick="resetPositionAndSize()" class="btn-semantic py-1.5 rounded-lg text-xs font-medium cursor-pointer"
-              style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);">Reset Position &amp; Size</button>
-            <button onclick="showToast('Quit App triggered cleanly', [], 2200)" class="btn-semantic py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-              style="background:var(--w-error-bg);color:var(--w-error);border:1px solid var(--w-error);">Quit App</button>
+            <div class="rounded-[9px] px-2.5 py-2 space-y-1.5" style="background:var(--w-control);border:1px solid var(--w-section-border);">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-accent);">UI Size (This Monitor)</span>
+                <span style="font-size:10.5px;color:var(--w-muted);">Display 1</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="adjustScale(-10)" class="btn-semantic w-11 h-7 rounded-[7px] font-semibold cursor-pointer" style="background:var(--w-section);border:1px solid var(--w-section-border);">−</button>
+                <button onclick="setScale(100)" title="Tap to reset to 100%" class="flex-1 h-7 rounded-[7px] font-semibold tabular-nums text-xs cursor-pointer" style="background:transparent;color:var(--w-text);border:1px solid var(--w-section-border);">${state.scale}%</button>
+                <button onclick="adjustScale(10)" class="btn-semantic w-11 h-7 rounded-[7px] font-semibold cursor-pointer" style="background:var(--w-section);border:1px solid var(--w-section-border);">+</button>
+              </div>
+              <div class="flex gap-1.5">
+                ${[[100,'100% Normal'],[125,'125% Touch'],[145,'145% Large']].map(([v,lbl]) => pillBtn(state.scale === v, `setScale(${v})`, lbl)).join('')}
+              </div>
+            </div>
+
+            <div class="rounded-[9px] px-2.5 py-2 space-y-1.5" style="background:var(--w-control);border:1px solid var(--w-section-border);">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-accent);">Appearance</span>
+                <span style="font-size:10.5px;color:var(--w-muted);">${liveThemeTag}</span>
+              </div>
+              <div class="flex gap-1.5">${themeBtns}</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-0.5 pb-0.5">
+              <button onclick="resetPositionAndSize()" class="btn-semantic py-1.5 rounded-[7px] text-xs font-medium cursor-pointer"
+                style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-section-border);">Reset Position &amp; Size</button>
+              <button onclick="showToast('Quit App triggered cleanly', [], 2200)" class="btn-semantic py-1.5 rounded-[7px] text-xs font-medium cursor-pointer"
+                style="background:var(--w-control);color:var(--w-error);border:1px solid var(--w-section-border);">Quit App</button>
+            </div>
           </div>
         </div>
       `;
