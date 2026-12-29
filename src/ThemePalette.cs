@@ -35,6 +35,7 @@ namespace TimePulse
         public SolidColorBrush ToastText { get; init; } = null!;
         public SolidColorBrush ScrollThumb { get; init; } = null!;
         public SolidColorBrush ScrollThumbHover { get; init; } = null!;
+        public SolidColorBrush ScrollThumbDrag { get; init; } = null!;
         public SolidColorBrush SwitchTrackOff { get; init; } = null!;
         public SolidColorBrush SwitchBorderOff { get; init; } = null!;
         public SolidColorBrush SwitchKnobOff { get; init; } = null!;
@@ -88,6 +89,7 @@ namespace TimePulse
             ToastText = Freeze(0xFF, 0xEE, 0xF1, 0xF7),
             ScrollThumb = Freeze(0x44, 0xFF, 0xFF, 0xFF),
             ScrollThumbHover = Freeze(0x78, 0x60, 0xCD, 0xFF),
+            ScrollThumbDrag = Freeze(0xAA, 0x60, 0xCD, 0xFF),
             SwitchTrackOff = Freeze(0xFF, 0x20, 0x24, 0x2E),
             SwitchBorderOff = Freeze(0x48, 0xFF, 0xFF, 0xFF),
             SwitchKnobOff = Freeze(0xFF, 0xB5, 0xBE, 0xCE),
@@ -125,6 +127,7 @@ namespace TimePulse
             ToastText = Freeze(0xFF, 0xEE, 0xF1, 0xF7),
             ScrollThumb = Freeze(0x44, 0x16, 0x1B, 0x26),
             ScrollThumbHover = Freeze(0x88, 0x00, 0x67, 0xC0),
+            ScrollThumbDrag = Freeze(0xBB, 0x00, 0x67, 0xC0),
             SwitchTrackOff = Freeze(0xFF, 0xE2, 0xE7, 0xF0),
             SwitchBorderOff = Freeze(0x66, 0x5A, 0x65, 0x7B),
             SwitchKnobOff = Freeze(0xFF, 0x5A, 0x65, 0x7B),
@@ -183,6 +186,7 @@ namespace TimePulse
             resources["BrushToastText"] = p.ToastText;
             resources["BrushScrollThumb"] = p.ScrollThumb;
             resources["BrushScrollThumbHover"] = p.ScrollThumbHover;
+            resources["BrushScrollThumbDrag"] = p.ScrollThumbDrag;
             resources["BrushSwitchTrackOff"] = p.SwitchTrackOff;
             resources["BrushSwitchBorderOff"] = p.SwitchBorderOff;
             resources["BrushSwitchKnobOff"] = p.SwitchKnobOff;

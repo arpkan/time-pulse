@@ -171,6 +171,11 @@ namespace TimePulse
                   && badSettings.TimeZones.Count == 3 && badSettings.TimerPresets.Count == 4,
                 "SettingsManager.Normalize enforces bounds, 3 zones, and 4 default presets");
 
+            // 9. Live WPF Settings locked-height & outer ScrollBar layout verification
+            var (uiFailures, uiReport) = MainWindow.RunWpfLayoutSelfTest();
+            sb.Append(uiReport);
+            failures += uiFailures;
+
             sb.AppendLine($"TOTAL FAILURES: {failures}");
             try
             {

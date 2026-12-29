@@ -34,7 +34,8 @@ namespace TimePulse
         private readonly WeatherService _weather;
         private readonly TimerEngine _timer;
         private readonly HotkeyManager _hotkeys;
-        private readonly TrayIconManager _tray;
+        private readonly TrayIconManager? _tray;
+        private readonly bool _isSelfTest;
 
         private readonly DispatcherTimer _tickTimer;
         private readonly DispatcherTimer _weatherPollTimer;
@@ -173,6 +174,9 @@ namespace TimePulse
         private const uint SwpNoActivate = 0x0010;
         private const int WmEnterSizeMove = 0x0231;
         private const int WmExitSizeMove = 0x0232;
+        private const int WmSysCommand = 0x0112;
+        private const int ScMaximize = 0xF030;
+        private const int WmNcLButtonDblClk = 0x00A3;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct POINT { public int X, Y; }
@@ -210,16 +214,28 @@ namespace TimePulse
 
         public bool ShouldStartMinimized => _settings.StartMinimized;
 
-        public MainWindow()
+        public MainWindow() : this(isSelfTest: false) { }
+
+        internal MainWindow(bool isSelfTest)
         {
-            _settings = SettingsManager.Load();
+            _isSelfTest = isSelfTest;
+            if (isSelfTest)
+            {
+                _settings = new WidgetSettings();
+                SettingsManager.Normalize(_settings);
+            }
+            else
+            {
+                _settings = SettingsManager.Load();
+            }
+
             _weather = new WeatherService();
             var initPreset = GetActivePreset();
             _timer = new TimerEngine(initPreset);
             _timer.PhaseCompleted += OnTimerPhaseCompleted;
 
             _hotkeys = new HotkeyManager();
-            _tray = new TrayIconManager();
+            _tray = isSelfTest ? null : new TrayIconManager();
 
             _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _tickTimer.Tick += OnTick;
@@ -321,7 +337,7 @@ namespace TimePulse
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             _hotkeys.Dispose();
-            _tray.Dispose();
+            _tray?.Dispose();
             _weather.Dispose();
         }
 
@@ -330,13 +346,19 @@ namespace TimePulse
             SourceInitialized += OnSourceInitialized;
             Loaded += (_, _) =>
             {
+                if (_isSelfTest)
+                {
+                    ApplyMonitorConstraints();
+                    RefreshMainView();
+                    return;
+                }
                 EnsureBackgroundServicesStarted();
                 RestorePositionAndMonitorScale();
                 RefreshMainView();
             };
             LocationChanged += (_, _) =>
             {
-                if (!IsLoaded || _isRestoringPosition || _isResizing || !IsVisible) return;
+                if (_isSelfTest || !IsLoaded || _isRestoringPosition || _isResizing || !IsVisible) return;
                 UpdateMonitorScaleForCurrentWindow();
                 _savePosTimer.Stop();
                 _savePosTimer.Start();
@@ -349,7 +371,7 @@ namespace TimePulse
                     HideToTray();
                     return;
                 }
-                SavePhysicalPosition();
+                if (!_isSelfTest) SavePhysicalPosition();
                 CleanupResources();
             };
             PreviewKeyDown += OnWindowPreviewKeyDown;
@@ -359,33 +381,36 @@ namespace TimePulse
                 if (id == HotkeyManager.HotkeyToggleShow) ToggleVisibility();
             };
 
-            _tray.ToggleShowRequested += ToggleVisibility;
-            _tray.QuickStartPresetRequested += id =>
+            if (_tray != null)
             {
-                var p = _settings.TimerPresets.FirstOrDefault(x => x.Id == id);
-                if (p != null) QuickStartPreset(p);
-            };
-            _tray.ToggleTimerPauseRequested += ToggleStartPause;
-            _tray.ResetTimerRequested += ResetTimer;
-            _tray.RefreshWeatherRequested += () => _ = RefreshWeatherAsync(manual: true);
-            _tray.ToggleTopmostRequested += ToggleTopmost;
-            _tray.ToggleStartupRequested += () =>
-            {
-                bool next = !SettingsManager.IsStartWithWindowsEnabled();
-                SettingsManager.SetStartWithWindows(next);
-                if (_settingsOpen) RebuildSettingsBody();
-            };
-            _tray.ResetPositionAndSizeRequested += ResetPositionAndSize;
-            _tray.ExitRequested += () =>
-            {
-                PrepareShutdown();
-                Application.Current?.Shutdown();
-            };
-            _tray.GetZonesSummary = BuildCompactZonesSummary;
-            _tray.GetPresets = () => _settings.TimerPresets;
-            _tray.GetTimerSnapshot = () => _timer.GetSnapshot();
-            _tray.GetTopmostState = () => _settings.AlwaysOnTop;
-            _tray.GetStartupState = SettingsManager.IsStartWithWindowsEnabled;
+                _tray.ToggleShowRequested += ToggleVisibility;
+                _tray.QuickStartPresetRequested += id =>
+                {
+                    var p = _settings.TimerPresets.FirstOrDefault(x => x.Id == id);
+                    if (p != null) QuickStartPreset(p);
+                };
+                _tray.ToggleTimerPauseRequested += ToggleStartPause;
+                _tray.ResetTimerRequested += ResetTimer;
+                _tray.RefreshWeatherRequested += () => _ = RefreshWeatherAsync(manual: true);
+                _tray.ToggleTopmostRequested += ToggleTopmost;
+                _tray.ToggleStartupRequested += () =>
+                {
+                    bool next = !SettingsManager.IsStartWithWindowsEnabled();
+                    SettingsManager.SetStartWithWindows(next);
+                    if (_settingsOpen) RebuildSettingsBody();
+                };
+                _tray.ResetPositionAndSizeRequested += ResetPositionAndSize;
+                _tray.ExitRequested += () =>
+                {
+                    PrepareShutdown();
+                    Application.Current?.Shutdown();
+                };
+                _tray.GetZonesSummary = BuildCompactZonesSummary;
+                _tray.GetPresets = () => _settings.TimerPresets;
+                _tray.GetTimerSnapshot = () => _timer.GetSnapshot();
+                _tray.GetTopmostState = () => _settings.AlwaysOnTop;
+                _tray.GetStartupState = SettingsManager.IsStartWithWindowsEnabled;
+            }
 
             SystemEvents.UserPreferenceChanged += OnSystemPreferenceChanged;
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -394,7 +419,7 @@ namespace TimePulse
 
         private void EnsureBackgroundServicesStarted()
         {
-            if (_backgroundServicesStarted) return;
+            if (_backgroundServicesStarted || _isSelfTest) return;
             _backgroundServicesStarted = true;
             _tickTimer.Start();
             _weatherPollTimer.Start();
@@ -408,6 +433,8 @@ namespace TimePulse
             _wndSource = HwndSource.FromHwnd(_hwnd);
             _wndSource?.AddHook(WndProc);
 
+            if (_isSelfTest) return;
+
             _hotkeys.Attach(this);
             var failed = _hotkeys.SetEnabled(_settings.HotkeysEnabled);
             if (failed.Count > 0)
@@ -416,6 +443,12 @@ namespace TimePulse
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (msg == WmNcLButtonDblClk ||
+                (msg == WmSysCommand && (wParam.ToInt64() & 0xFFF0) == ScMaximize))
+            {
+                handled = true;
+                return IntPtr.Zero;
+            }
             if (msg == WmEnterSizeMove) _isMovingWindow = true;
             else if (msg == WmExitSizeMove)
             {
@@ -511,6 +544,7 @@ namespace TimePulse
             _mainCard = new Border
             {
                 Width = _settings.WidthDip,
+                Height = _settings.CustomHeightDip ?? double.NaN,
                 CornerRadius = new CornerRadius(14),
                 BorderThickness = new Thickness(1),
                 Effect = _cardShadow,
@@ -534,10 +568,11 @@ namespace TimePulse
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                PanningMode = PanningMode.VerticalOnly
+                PanningMode = PanningMode.VerticalOnly,
+                MaxHeight = 560
             };
 
-            var bodyHost = new Grid();
+            var bodyHost = new StackPanel();
             _mainContentGrid = BuildMainView();
             _settingsView = BuildSettingsView();
             _settingsView.Visibility = Visibility.Collapsed;
@@ -912,7 +947,7 @@ namespace TimePulse
                 CornerRadius = new CornerRadius(11),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10),
-                Margin = new Thickness(0, 0, 5, 0)
+                Margin = new Thickness(0, 0, 3, 0)
             };
             outer.SetResourceReference(Border.BackgroundProperty, "BrushSectionBg");
             outer.SetResourceReference(Border.BorderBrushProperty, "BrushSectionBorder");
@@ -1512,7 +1547,7 @@ namespace TimePulse
                 TimerStatus.Done => $"TimePulse — Done ({snap.PresetName})",
                 _ => BuildCompactZonesSummary()
             };
-            _tray.UpdateStatus(trayState, tip);
+            _tray?.UpdateStatus(trayState, tip);
         }
 
         private static Geometry BuildArcGeometry(double cx, double cy, double r, double fraction)
@@ -1734,12 +1769,22 @@ namespace TimePulse
             CloseModal();
             if (!_settingsOpen)
             {
-                // Capture exact scroll body height BEFORE swapping to Settings so DeltaH == 0 px (CalQuick parity)
-                if (!_settings.CustomHeightDip.HasValue && _mainScroll.ActualHeight > 120)
-                {
-                    _lockedMainHeightDip = _mainScroll.ActualHeight;
-                    _mainScroll.Height = _lockedMainHeightDip;
-                }
+                // Lock _mainCard.Height to exact current height BEFORE swapping to Settings so DeltaH == 0 px
+                // and Window (SizeToContent = WidthAndHeight) can never expand/maximize.
+                double maxCardH = GetMaxLogicalCardHeightDip();
+                double currentCardH = _mainCard.ActualHeight > 120
+                    ? _mainCard.ActualHeight
+                    : (_mainContentGrid.ActualHeight > 100 ? _mainContentGrid.ActualHeight + 64.0 : _lockedMainHeightDip);
+                if (!_settings.CustomHeightDip.HasValue)
+                    _lockedMainHeightDip = Math.Clamp(currentCardH, MinCardHeightDip, maxCardH);
+
+                double lockedCardH = _settings.CustomHeightDip.HasValue
+                    ? Math.Clamp(_settings.CustomHeightDip.Value, MinCardHeightDip, maxCardH)
+                    : _lockedMainHeightDip;
+
+                _mainCard.Height = lockedCardH;
+                _mainScroll.Height = double.NaN;
+                _mainScroll.MaxHeight = double.PositiveInfinity;
 
                 _settingsOpen = true;
                 _mainContentGrid.Visibility = Visibility.Collapsed;
@@ -1752,7 +1797,9 @@ namespace TimePulse
                 _settingsOpen = false;
                 _settingsView.Visibility = Visibility.Collapsed;
                 _mainContentGrid.Visibility = Visibility.Visible;
+                _mainCard.Height = _settings.CustomHeightDip ?? double.NaN;
                 _mainScroll.Height = double.NaN;
+                ApplyMonitorConstraints();
                 _mainScroll.ScrollToTop();
                 RebuildZoneCards();
                 RebuildPresetChips();
@@ -2709,7 +2756,18 @@ namespace TimePulse
                     t.MouseDoubleClick += (_, _) =>
                     {
                         _settings.CustomHeightDip = null;
-                        if (!_settingsOpen) _mainCard.Height = double.NaN;
+                        if (_settingsOpen)
+                        {
+                            double maxH = GetMaxLogicalCardHeightDip();
+                            _mainCard.Height = Math.Clamp(_lockedMainHeightDip, MinCardHeightDip, maxH);
+                            _mainScroll.Height = double.NaN;
+                            _mainScroll.MaxHeight = double.PositiveInfinity;
+                        }
+                        else
+                        {
+                            _mainCard.Height = double.NaN;
+                            ApplyMonitorConstraints();
+                        }
                         SettingsManager.Save(_settings);
                         ShowToast("Height reset to Auto-fit", null, 2000);
                     };
@@ -2809,7 +2867,11 @@ namespace TimePulse
 
             _mainCard.Width = Math.Round(newW);
             if ((s.Edges & (ResizeEdge.Top | ResizeEdge.Bottom)) != 0)
+            {
+                _mainScroll.Height = double.NaN;
+                _mainScroll.MaxHeight = double.PositiveInfinity;
                 _mainCard.Height = Math.Round(newH);
+            }
 
             if ((s.Edges & (ResizeEdge.Left | ResizeEdge.Top)) != 0)
                 SetWindowPos(_hwnd, IntPtr.Zero, newLeftPx, newTopPx, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
@@ -2825,12 +2887,58 @@ namespace TimePulse
             _settings.WidthDip = Math.Clamp(_mainCard.Width, MinCardWidthDip, MaxCardWidthDip);
             if ((edges & (ResizeEdge.Top | ResizeEdge.Bottom)) != 0 && !double.IsNaN(_mainCard.Height))
             {
-                _settings.CustomHeightDip = Math.Clamp(_mainCard.Height, MinCardHeightDip, 900.0);
+                double maxH = GetMaxLogicalCardHeightDip();
+                _settings.CustomHeightDip = Math.Clamp(_mainCard.Height, MinCardHeightDip, Math.Min(900.0, maxH));
+                _mainCard.Height = _settings.CustomHeightDip.Value;
                 _lockedMainHeightDip = _settings.CustomHeightDip.Value;
             }
             ClampToActiveMonitorWorkArea();
             SavePhysicalPosition();
             SettingsManager.Save(_settings);
+        }
+
+        private double GetMaxLogicalCardHeightDip()
+        {
+            double safeScale = Math.Max(0.85, _currentScalePercent / 100.0);
+            double workH = SystemParameters.WorkArea.Height;
+            if (_hwnd != IntPtr.Zero)
+            {
+                var mon = GetMonitorInfoForWindow();
+                var dpi = VisualTreeHelper.GetDpi(this);
+                double dpiY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+                double monWorkH = (mon.rcWork.Bottom - mon.rcWork.Top) / dpiY;
+                if (monWorkH > 100) workH = monWorkH;
+            }
+            return Math.Max(MinCardHeightDip, (workH - 28.0) / safeScale);
+        }
+
+        private void ApplyMonitorConstraints()
+        {
+            if (_mainCard == null || _mainScroll == null) return;
+            double maxCardH = GetMaxLogicalCardHeightDip();
+            _mainCard.MaxHeight = maxCardH;
+
+            if (_settingsOpen)
+            {
+                double targetH = _settings.CustomHeightDip.HasValue
+                    ? Math.Clamp(_settings.CustomHeightDip.Value, MinCardHeightDip, maxCardH)
+                    : Math.Clamp(_lockedMainHeightDip, MinCardHeightDip, maxCardH);
+                _mainCard.Height = targetH;
+                _mainScroll.Height = double.NaN;
+                _mainScroll.MaxHeight = double.PositiveInfinity;
+            }
+            else if (_settings.CustomHeightDip.HasValue)
+            {
+                _mainCard.Height = Math.Clamp(_settings.CustomHeightDip.Value, MinCardHeightDip, maxCardH);
+                _mainScroll.Height = double.NaN;
+                _mainScroll.MaxHeight = double.PositiveInfinity;
+            }
+            else
+            {
+                _mainCard.Height = double.NaN;
+                _mainScroll.Height = double.NaN;
+                _mainScroll.MaxHeight = Math.Clamp(maxCardH - 64.0, 160.0, 680.0);
+            }
         }
 
         private void RestorePositionAndMonitorScale()
@@ -2841,7 +2949,8 @@ namespace TimePulse
             try
             {
                 _mainCard.Width = _settings.WidthDip;
-                _mainCard.Height = _settings.CustomHeightDip ?? double.NaN;
+                if (!_settingsOpen)
+                    _mainCard.Height = _settings.CustomHeightDip ?? double.NaN;
 
                 if (_settings.HasPixelPosition)
                 {
@@ -2849,6 +2958,7 @@ namespace TimePulse
                     int targetY = _settings.TopPx;
                     SetWindowPos(_hwnd, IntPtr.Zero, targetX, targetY, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
                     UpdateMonitorScaleForCurrentWindow();
+                    ApplyMonitorConstraints();
                     UpdateLayout();
                     SetWindowPos(_hwnd, IntPtr.Zero, targetX, targetY, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
                     ClampToActiveMonitorWorkArea();
@@ -2858,12 +2968,14 @@ namespace TimePulse
                     Left = _settings.Left;
                     Top = _settings.Top;
                     UpdateMonitorScaleForCurrentWindow();
+                    ApplyMonitorConstraints();
                     UpdateLayout();
                     ClampToActiveMonitorWorkArea();
                 }
                 else
                 {
                     UpdateMonitorScaleForCurrentWindow();
+                    ApplyMonitorConstraints();
                     UpdateLayout();
                     var mon = GetMonitorInfoForWindow();
                     GetWindowRect(_hwnd, out var r);
@@ -2894,6 +3006,7 @@ namespace TimePulse
                 _uiScale.ScaleX = pct / 100.0;
                 _uiScale.ScaleY = pct / 100.0;
             }
+            ApplyMonitorConstraints();
         }
 
         private void AdjustMonitorScale(int delta) => SetMonitorScale(_currentScalePercent + delta);
@@ -2906,6 +3019,7 @@ namespace TimePulse
             _uiScale.ScaleY = clamped / 100.0;
             _settings.MonitorScalePercent[_activeMonitorKey] = clamped;
             SettingsManager.Save(_settings);
+            ApplyMonitorConstraints();
             ClampToActiveMonitorWorkArea();
             if (_settingsOpen) RebuildSettingsBody();
             ShowToast($"UI Scale: {clamped}%", null, 1600);
@@ -2924,6 +3038,7 @@ namespace TimePulse
             if (_settingsOpen) ToggleSettings();
             _mainCard.Width = 380.0;
             _mainCard.Height = double.NaN;
+            ApplyMonitorConstraints();
             SettingsManager.Save(_settings);
             RestorePositionAndMonitorScale();
             ShowToast("Position & Size reset (380 × Auto-fit)", null, 2200);
@@ -3069,28 +3184,39 @@ namespace TimePulse
             const string xaml =
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>" +
-                "  <Setter Property='Width' Value='6'/>" +
-                "  <Setter Property='MinWidth' Value='6'/>" +
+                "  <Setter Property='Width' Value='8'/>" +
+                "  <Setter Property='MinWidth' Value='8'/>" +
                 "  <Setter Property='Background' Value='Transparent'/>" +
                 "  <Setter Property='Template'>" +
                 "    <Setter.Value>" +
                 "      <ControlTemplate TargetType='ScrollBar'>" +
-                "        <Track x:Name='PART_Track' IsDirectionReversed='True'>" +
-                "          <Track.Thumb>" +
-                "            <Thumb>" +
-                "              <Thumb.Template>" +
-                "                <ControlTemplate TargetType='Thumb'>" +
-                "                  <Border x:Name='t' CornerRadius='3' Background='{DynamicResource BrushScrollThumb}'/>" +
-                "                  <ControlTemplate.Triggers>" +
-                "                    <Trigger Property='IsMouseOver' Value='True'>" +
-                "                      <Setter TargetName='t' Property='Background' Value='{DynamicResource BrushScrollThumbHover}'/>" +
-                "                    </Trigger>" +
-                "                  </ControlTemplate.Triggers>" +
-                "                </ControlTemplate>" +
-                "              </Thumb.Template>" +
-                "            </Thumb>" +
-                "          </Track.Thumb>" +
-                "        </Track>" +
+                "        <Grid Background='Transparent' Margin='2,2,0,2'>" +
+                "          <Track x:Name='PART_Track' IsDirectionReversed='True'>" +
+                "            <Track.DecreaseRepeatButton>" +
+                "              <RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0' Focusable='False'/>" +
+                "            </Track.DecreaseRepeatButton>" +
+                "            <Track.IncreaseRepeatButton>" +
+                "              <RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0' Focusable='False'/>" +
+                "            </Track.IncreaseRepeatButton>" +
+                "            <Track.Thumb>" +
+                "              <Thumb Focusable='False'>" +
+                "                <Thumb.Template>" +
+                "                  <ControlTemplate TargetType='Thumb'>" +
+                "                    <Border x:Name='ThumbBd' Background='{DynamicResource BrushScrollThumb}' CornerRadius='3' Margin='1,0'/>" +
+                "                    <ControlTemplate.Triggers>" +
+                "                      <Trigger Property='IsMouseOver' Value='True'>" +
+                "                        <Setter TargetName='ThumbBd' Property='Background' Value='{DynamicResource BrushScrollThumbHover}'/>" +
+                "                      </Trigger>" +
+                "                      <Trigger Property='IsDragging' Value='True'>" +
+                "                        <Setter TargetName='ThumbBd' Property='Background' Value='{DynamicResource BrushScrollThumbDrag}'/>" +
+                "                      </Trigger>" +
+                "                    </ControlTemplate.Triggers>" +
+                "                  </ControlTemplate>" +
+                "                </Thumb.Template>" +
+                "              </Thumb>" +
+                "            </Track.Thumb>" +
+                "          </Track>" +
+                "        </Grid>" +
                 "      </ControlTemplate>" +
                 "    </Setter.Value>" +
                 "  </Setter>" +
@@ -3150,6 +3276,114 @@ namespace TimePulse
             tb.SetResourceReference(Control.BorderBrushProperty, "BrushControlBorder");
             tb.SetResourceReference(TextBoxBase.CaretBrushProperty, "BrushAccent");
             return tb;
+        }
+
+        private static T? FindVisualChild<T>(DependencyObject parent, string? name = null) where T : FrameworkElement
+        {
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T typed && (name == null || string.Equals(typed.Name, name, StringComparison.Ordinal)))
+                    return typed;
+                var nested = FindVisualChild<T>(child, name);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
+
+        internal static (int Failures, string Report) RunWpfLayoutSelfTest()
+        {
+            var sb = new System.Text.StringBuilder();
+            int failures = 0;
+
+            void Check(bool cond, string name)
+            {
+                sb.AppendLine($"{(cond ? "PASS" : "FAIL")} - {name}");
+                if (!cond) failures++;
+            }
+
+            MainWindow? win = null;
+            try
+            {
+                win = new MainWindow(isSelfTest: true)
+                {
+                    ShowActivated = false,
+                    Opacity = 0.01,
+                    Topmost = false,
+                    Left = -10000,
+                    Top = -10000
+                };
+                win.Show();
+                win.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+                win.UpdateLayout();
+
+                double mainCardH = win._mainCard.ActualHeight;
+                double mainWinH = win.ActualHeight;
+                Check(mainCardH >= MinCardHeightDip && mainCardH <= 360.0,
+                    $"Main card auto-fit height is compact ({mainCardH:F1} DIP, win={mainWinH:F1} DIP)");
+
+                // Open Settings
+                win.ToggleSettings();
+                win.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+                win.UpdateLayout();
+
+                double settingsCardH = win._mainCard.ActualHeight;
+                double settingsWinH = win.ActualHeight;
+                double extentH = win._mainScroll.ExtentHeight;
+                double viewportH = win._mainScroll.ViewportHeight;
+                double scrollableH = win._mainScroll.ScrollableHeight;
+                var computedVis = win._mainScroll.ComputedVerticalScrollBarVisibility;
+
+                Check(Math.Abs(settingsCardH - mainCardH) <= 1.5 && Math.Abs(settingsWinH - mainWinH) <= 1.5,
+                    $"Settings locks exact window height without expanding (main={mainCardH:F1}, settings={settingsCardH:F1}, win={settingsWinH:F1})");
+                Check(extentH > viewportH + 100.0 && scrollableH > 100.0,
+                    $"Settings scroll viewport constrains tall content (viewport={viewportH:F1}, extent={extentH:F1}, scrollable={scrollableH:F1})");
+                Check(computedVis == Visibility.Visible,
+                    $"Settings outer ScrollViewer shows vertical scrollbar (computed={computedVis})");
+
+                var vBar = FindVisualChild<ScrollBar>(win._mainScroll, "PART_VerticalScrollBar");
+                var thumb = vBar != null ? FindVisualChild<Thumb>(vBar) : null;
+                Check(vBar != null && vBar.Visibility == Visibility.Visible && vBar.ActualWidth >= 6.0 && vBar.ActualHeight > 100.0,
+                    $"Vertical ScrollBar renders visibly (found={vBar != null}, w={vBar?.ActualWidth:F1}, h={vBar?.ActualHeight:F1})");
+                Check(thumb != null && thumb.ActualWidth >= 4.0 && thumb.ActualHeight >= 10.0,
+                    $"ScrollBar Thumb renders visibly (found={thumb != null}, w={thumb?.ActualWidth:F1}, h={thumb?.ActualHeight:F1})");
+
+                if (vBar != null)
+                {
+                    var cardRight = win._settingsView.TranslatePoint(new Point(win._settingsView.ActualWidth, 0), win._mainCard).X;
+                    var barLeft = vBar.TranslatePoint(new Point(0, 0), win._mainCard).X;
+                    Check(barLeft >= cardRight - 0.5,
+                        $"ScrollBar sits cleanly OUTSIDE the Settings card border (cardRight={cardRight:F1}, barLeft={barLeft:F1})");
+                }
+
+                // Close Settings and confirm Auto-fit restores cleanly
+                win.ToggleSettings();
+                win.UpdateLayout();
+                double closedCardH = win._mainCard.ActualHeight;
+                Check(double.IsNaN(win._mainCard.Height) && Math.Abs(closedCardH - mainCardH) <= 1.5,
+                    $"Closing Settings restores Auto-fit height cleanly (closed={closedCardH:F1})");
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                sb.AppendLine($"FAIL - WPF layout self-test exception: {ex.GetType().Name}: {ex.Message}");
+            }
+            finally
+            {
+                if (win != null)
+                {
+                    try
+                    {
+                        win._allowClose = true;
+                        win.CleanupResources();
+                        win.Close();
+                    }
+                    catch { }
+                }
+            }
+
+            return (failures, sb.ToString());
         }
 
         #endregion
