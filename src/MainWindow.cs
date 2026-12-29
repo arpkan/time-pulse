@@ -12,6 +12,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
@@ -147,6 +148,7 @@ namespace TimePulse
         private StackPanel _toastActionsPanel = null!;
 
         private static readonly FontFamily UiFont = new FontFamily("Segoe UI Variable Text, Segoe UI");
+        private static readonly Style KeyboardFocusStyle = CreateKeyboardFocusStyle();
 
         // Crisp 24x24 vector icon paths (AudioRoute / CamTune / CalQuick parity)
         private const string GeoPin = "M12,17 L12,22 M9,10.8 C9,11.6 8.5,12.2 7.9,12.5 L6.1,13.4 C5.4,13.8 5,14.5 5,15.2 L5,16 L19,16 L19,15.2 C19,14.5 18.6,13.8 17.9,13.4 L16.1,12.5 C15.5,12.2 15,11.6 15,10.8 L15,6 L16,5 L16,4 L8,4 L8,5 L9,6 Z";
@@ -234,8 +236,9 @@ namespace TimePulse
             _geoDebounceTimer.Tick += (_, _) => { _geoDebounceTimer.Stop(); _ = RunOnlineGeoSearchAsync(); };
 
             ConfigureWindow();
-            BuildVisualTree();
             ApplyTheme();
+            ApplyScrollBarResources();
+            BuildVisualTree();
             WireEvents();
             RefreshMainView();
         }
@@ -910,6 +913,7 @@ namespace TimePulse
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                PanningMode = PanningMode.VerticalOnly,
                 Padding = new Thickness(0, 0, 4, 0)
             };
             _settingsBodyPanel = new StackPanel();
@@ -2795,31 +2799,86 @@ namespace TimePulse
 
         private Button CreateFlatButton(CornerRadius radius, Thickness padding)
         {
-            var btn = new Button
+            string cr = radius.TopLeft.ToString(CultureInfo.InvariantCulture);
+            string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "<Border x:Name='bd' CornerRadius='" + cr + "' Background='{TemplateBinding Background}' " +
+                "BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' SnapsToDevicePixels='True'>" +
+                "  <Grid>" +
+                "    <Border x:Name='ov' CornerRadius='" + cr + "' Background='Transparent' IsHitTestVisible='False'/>" +
+                "    <ContentPresenter Margin='{TemplateBinding Padding}' HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}' VerticalAlignment='{TemplateBinding VerticalContentAlignment}'/>" +
+                "  </Grid>" +
+                "</Border>" +
+                "<ControlTemplate.Triggers>" +
+                "  <Trigger Property='IsMouseOver' Value='True'>" +
+                "    <Setter TargetName='ov' Property='Background' Value='{DynamicResource BrushHoverOverlay}'/>" +
+                "  </Trigger>" +
+                "  <Trigger Property='IsPressed' Value='True'>" +
+                "    <Setter TargetName='ov' Property='Background' Value='{DynamicResource BrushPressOverlay}'/>" +
+                "  </Trigger>" +
+                "</ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+
+            return new Button
             {
                 Padding = padding,
                 Background = Brushes.Transparent,
                 BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                FocusVisualStyle = KeyboardFocusStyle,
+                Template = (ControlTemplate)XamlReader.Parse(xaml)
             };
+        }
 
-            var template = new ControlTemplate(typeof(Button));
-            var borderFactory = new FrameworkElementFactory(typeof(Border));
-            borderFactory.SetValue(Border.CornerRadiusProperty, radius);
-            borderFactory.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            borderFactory.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            borderFactory.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding("BorderThickness") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            borderFactory.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+        private static Style CreateKeyboardFocusStyle()
+        {
+            const string xaml =
+                "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Control'>" +
+                "  <Setter Property='Template'>" +
+                "    <Setter.Value>" +
+                "      <ControlTemplate>" +
+                "        <Rectangle Margin='-2' RadiusX='8' RadiusY='8' StrokeThickness='1.5' Stroke='{DynamicResource BrushFocusRing}' SnapsToDevicePixels='True'/>" +
+                "      </ControlTemplate>" +
+                "    </Setter.Value>" +
+                "  </Setter>" +
+                "</Style>";
+            return (Style)XamlReader.Parse(xaml);
+        }
 
-            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            borderFactory.AppendChild(cp);
-
-            template.VisualTree = borderFactory;
-            btn.Template = template;
-            return btn;
+        private void ApplyScrollBarResources()
+        {
+            const string xaml =
+                "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>" +
+                "  <Setter Property='Width' Value='6'/>" +
+                "  <Setter Property='MinWidth' Value='6'/>" +
+                "  <Setter Property='Background' Value='Transparent'/>" +
+                "  <Setter Property='Template'>" +
+                "    <Setter.Value>" +
+                "      <ControlTemplate TargetType='ScrollBar'>" +
+                "        <Track x:Name='PART_Track' IsDirectionReversed='True'>" +
+                "          <Track.Thumb>" +
+                "            <Thumb>" +
+                "              <Thumb.Template>" +
+                "                <ControlTemplate TargetType='Thumb'>" +
+                "                  <Border x:Name='t' CornerRadius='3' Background='{DynamicResource BrushScrollThumb}'/>" +
+                "                  <ControlTemplate.Triggers>" +
+                "                    <Trigger Property='IsMouseOver' Value='True'>" +
+                "                      <Setter TargetName='t' Property='Background' Value='{DynamicResource BrushScrollThumbHover}'/>" +
+                "                    </Trigger>" +
+                "                  </ControlTemplate.Triggers>" +
+                "                </ControlTemplate>" +
+                "              </Thumb.Template>" +
+                "            </Thumb>" +
+                "          </Track.Thumb>" +
+                "        </Track>" +
+                "      </ControlTemplate>" +
+                "    </Setter.Value>" +
+                "  </Setter>" +
+                "</Style>";
+            Resources[typeof(ScrollBar)] = (Style)XamlReader.Parse(xaml);
         }
 
         private Button CreateControlButton(string text, string tooltip, Action onClick)
