@@ -598,6 +598,8 @@ namespace TimePulse
             _titleDragArea = new Grid { Background = Brushes.Transparent, Cursor = Cursors.SizeAll };
             _titleDragArea.MouseLeftButtonDown += (_, e) =>
             {
+                if (_headerPillBtn != null && _headerPillBtn.Visibility == Visibility.Visible && _headerPillBtn.IsMouseOver)
+                    return;
                 if (e.ButtonState == MouseButtonState.Pressed)
                 {
                     try { DragMove(); } catch { }
@@ -652,8 +654,10 @@ namespace TimePulse
             titleTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
             leftRow.Children.Add(titleTb);
 
-            // Live clickable timer pill
-            _headerPillBtn = CreateFlatButton(new CornerRadius(999), new Thickness(7, 2, 7, 2));
+            // Live clickable timer pill (exact Height=20 + CornerRadius=10 -> crisp flat-edged stadium pill in WPF)
+            _headerPillBtn = CreateFlatButton(new CornerRadius(10), new Thickness(8, 0, 8, 0));
+            _headerPillBtn.Height = 20;
+            _headerPillBtn.VerticalAlignment = VerticalAlignment.Center;
             _headerPillBtn.Margin = new Thickness(8, 0, 0, 0);
             _headerPillBtn.Visibility = Visibility.Collapsed;
             _headerPillBtn.ToolTip = "Click to Pause / Resume active timer";
@@ -664,8 +668,8 @@ namespace TimePulse
             };
 
             var pillSp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            _headerPillDot = new Ellipse { Width = 6, Height = 6, Margin = new Thickness(0, 0, 5, 0) };
-            _headerPillText = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold };
+            _headerPillDot = new Ellipse { Width = 6, Height = 6, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+            _headerPillText = new TextBlock { FontSize = 10.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             Typography.SetNumeralAlignment(_headerPillText, FontNumeralAlignment.Tabular);
             pillSp.Children.Add(_headerPillDot);
             pillSp.Children.Add(_headerPillText);
