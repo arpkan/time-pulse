@@ -3278,15 +3278,15 @@ namespace TimePulse
             return tb;
         }
 
-        private static T? FindVisualChild<T>(DependencyObject parent, string? name = null) where T : FrameworkElement
+        private static T? FindVisualChild<T>(DependencyObject parent, Func<T, bool>? predicate = null) where T : FrameworkElement
         {
             int count = VisualTreeHelper.GetChildrenCount(parent);
             for (int i = 0; i < count; i++)
             {
                 var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is T typed && (name == null || string.Equals(typed.Name, name, StringComparison.Ordinal)))
+                if (child is T typed && (predicate == null || predicate(typed)))
                     return typed;
-                var nested = FindVisualChild<T>(child, name);
+                var nested = FindVisualChild(child, predicate);
                 if (nested != null) return nested;
             }
             return null;
@@ -3342,10 +3342,10 @@ namespace TimePulse
                 Check(computedVis == Visibility.Visible,
                     $"Settings outer ScrollViewer shows vertical scrollbar (computed={computedVis})");
 
-                var vBar = FindVisualChild<ScrollBar>(win._mainScroll, "PART_VerticalScrollBar");
+                var vBar = FindVisualChild<ScrollBar>(win._mainScroll, b => b.Orientation == Orientation.Vertical);
                 var thumb = vBar != null ? FindVisualChild<Thumb>(vBar) : null;
                 Check(vBar != null && vBar.Visibility == Visibility.Visible && vBar.ActualWidth >= 6.0 && vBar.ActualHeight > 100.0,
-                    $"Vertical ScrollBar renders visibly (found={vBar != null}, w={vBar?.ActualWidth:F1}, h={vBar?.ActualHeight:F1})");
+                    $"Vertical ScrollBar renders visibly (found={vBar != null}, name={vBar?.Name}, w={vBar?.ActualWidth:F1}, h={vBar?.ActualHeight:F1})");
                 Check(thumb != null && thumb.ActualWidth >= 4.0 && thumb.ActualHeight >= 10.0,
                     $"ScrollBar Thumb renders visibly (found={thumb != null}, w={thumb?.ActualWidth:F1}, h={thumb?.ActualHeight:F1})");
 
