@@ -107,7 +107,8 @@ namespace TimePulse
         private Button _settingsBtn = null!;
         private Path _settingsBtnIcon = null!;
 
-        // Main view & Settings subview
+        // Main view & Settings subview (shared outer ScrollViewer matching AudioRoute, CamTune & CalQuick)
+        private ScrollViewer _mainScroll = null!;
         private Grid _mainContentGrid = null!;
         private Border _zonesHostBorder = null!;
         private Grid _zonesHostGrid = null!;
@@ -123,8 +124,8 @@ namespace TimePulse
         private TextBlock _timerCtaLabel = null!;
         private WrapPanel _presetsWrap = null!;
 
-        // Locked-Height Settings subview
-        private Grid _settingsViewGrid = null!;
+        // Locked-Height Settings subview (outer card sits inside _mainScroll so scrollbar renders outside the Settings card)
+        private Border _settingsView = null!;
         private StackPanel _settingsBodyPanel = null!;
 
         // Layer 20 Zero-Shift Popover Scrim
@@ -520,7 +521,7 @@ namespace TimePulse
 
             var cardLayers = new Grid();
 
-            // Layer 0: Header + Main View OR Locked-Height Settings
+            // Layer 0: Header + Shared Outer ScrollViewer (Main View OR Locked-Height Settings Card)
             var layer0 = new Grid { Margin = new Thickness(12, 10, 12, 12) };
             layer0.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             layer0.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -529,14 +530,24 @@ namespace TimePulse
             Grid.SetRow(header, 0);
             layer0.Children.Add(header);
 
-            _mainContentGrid = BuildMainView();
-            Grid.SetRow(_mainContentGrid, 1);
-            layer0.Children.Add(_mainContentGrid);
+            _mainScroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                PanningMode = PanningMode.VerticalOnly
+            };
 
-            _settingsViewGrid = BuildSettingsView();
-            _settingsViewGrid.Visibility = Visibility.Collapsed;
-            Grid.SetRow(_settingsViewGrid, 1);
-            layer0.Children.Add(_settingsViewGrid);
+            var bodyHost = new Grid();
+            _mainContentGrid = BuildMainView();
+            _settingsView = BuildSettingsView();
+            _settingsView.Visibility = Visibility.Collapsed;
+
+            bodyHost.Children.Add(_mainContentGrid);
+            bodyHost.Children.Add(_settingsView);
+            _mainScroll.Content = bodyHost;
+
+            Grid.SetRow(_mainScroll, 1);
+            layer0.Children.Add(_mainScroll);
 
             cardLayers.Children.Add(layer0);
 
@@ -894,24 +905,21 @@ namespace TimePulse
             return g;
         }
 
-        private Grid BuildSettingsView()
+        private Border BuildSettingsView()
         {
-            var host = new Grid();
-
             var outer = new Border
             {
                 CornerRadius = new CornerRadius(11),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(10)
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 5, 0)
             };
             outer.SetResourceReference(Border.BackgroundProperty, "BrushSectionBg");
             outer.SetResourceReference(Border.BorderBrushProperty, "BrushSectionBorder");
 
-            var inner = new Grid();
-            inner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            inner.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var stack = new StackPanel();
 
-            // Sticky Top Bar: <- Back | SETTINGS (exact AudioRoute / CamTune / CalQuick parity)
+            // Top Bar: <- Back | SETTINGS (exact AudioRoute / CamTune / CalQuick parity)
             var topBar = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -939,26 +947,13 @@ namespace TimePulse
             title.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
             Grid.SetColumn(title, 1);
             topBar.Children.Add(title);
+            stack.Children.Add(topBar);
 
-            Grid.SetRow(topBar, 0);
-            inner.Children.Add(topBar);
-
-            // Slim ScrollViewer constrained strictly inside the locked main-card height (DeltaH = 0 px)
-            var scroll = new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                PanningMode = PanningMode.VerticalOnly,
-                Padding = new Thickness(0, 0, 4, 0)
-            };
             _settingsBodyPanel = new StackPanel();
-            scroll.Content = _settingsBodyPanel;
-            Grid.SetRow(scroll, 1);
-            inner.Children.Add(scroll);
+            stack.Children.Add(_settingsBodyPanel);
 
-            outer.Child = inner;
-            host.Children.Add(outer);
-            return host;
+            outer.Child = stack;
+            return outer;
         }
 
         #endregion
@@ -1739,24 +1734,26 @@ namespace TimePulse
             CloseModal();
             if (!_settingsOpen)
             {
-                // Capture exact main-card height BEFORE swapping to Settings so DeltaH == 0 px!
-                if (!_settings.CustomHeightDip.HasValue && _mainCard.ActualHeight > 200)
-                    _lockedMainHeightDip = _mainCard.ActualHeight;
-
-                double targetLockedH = _settings.CustomHeightDip ?? _lockedMainHeightDip;
-                _mainCard.Height = Math.Max(MinCardHeightDip, targetLockedH);
+                // Capture exact scroll body height BEFORE swapping to Settings so DeltaH == 0 px (CalQuick parity)
+                if (!_settings.CustomHeightDip.HasValue && _mainScroll.ActualHeight > 120)
+                {
+                    _lockedMainHeightDip = _mainScroll.ActualHeight;
+                    _mainScroll.Height = _lockedMainHeightDip;
+                }
 
                 _settingsOpen = true;
                 _mainContentGrid.Visibility = Visibility.Collapsed;
-                _settingsViewGrid.Visibility = Visibility.Visible;
+                _settingsView.Visibility = Visibility.Visible;
                 RebuildSettingsBody();
+                _mainScroll.ScrollToTop();
             }
             else
             {
                 _settingsOpen = false;
-                _settingsViewGrid.Visibility = Visibility.Collapsed;
+                _settingsView.Visibility = Visibility.Collapsed;
                 _mainContentGrid.Visibility = Visibility.Visible;
-                _mainCard.Height = _settings.CustomHeightDip ?? double.NaN;
+                _mainScroll.Height = double.NaN;
+                _mainScroll.ScrollToTop();
                 RebuildZoneCards();
                 RebuildPresetChips();
             }
