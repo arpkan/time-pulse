@@ -141,7 +141,7 @@ namespace TimePulse
         private Border _settingsView = null!;
         private StackPanel _settingsBodyPanel = null!;
 
-        // Layer 20 Zero-Shift Popover Scrim
+        // Layer 20 Floating Popover Scrim
         private Border _overlayScrim = null!;
         private Grid _overlayHost = null!;
         private string? _activeModalKind; // null | "zone" | "preset" | "color"
@@ -701,7 +701,7 @@ namespace TimePulse
 
             cardLayers.Children.Add(layer0);
 
-            // Layer 20: Zero-Shift Floating Popover Scrim
+            // Layer 20: Floating Popover Scrim
             _overlayScrim = new Border
             {
                 CornerRadius = new CornerRadius(14),
@@ -2448,7 +2448,7 @@ namespace TimePulse
 
         #endregion
 
-        #region Layer 20 Zero-Shift Floating Popovers
+        #region Layer 20 Floating Popovers
 
         private void CloseModal()
         {

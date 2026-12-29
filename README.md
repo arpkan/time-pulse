@@ -40,9 +40,9 @@ Built as a design-matched sibling app to [**AudioRoute**](https://github.com/arp
       <sub><strong>Locked-Height Settings (<code>ΔH = 0 px</code>)</strong> — Shared outer slim Fluent scrollbar that never expands the floating card</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/timepulse-preset.png" alt="TimePulse Zero-Shift Floating Preset Creator Popover" width="320" />
+      <img src="assets/timepulse-preset.png" alt="TimePulse Floating Preset Creator Popover" width="320" />
       <br />
-      <sub><strong>Zero-Shift Floating Popovers (<code>ΔY = 0 px</code>)</strong> — Create custom 1-tap presets (<code>1m</code>–<code>180m</code>, Pomodoro cycles, 8-color dots) over a click-away scrim</sub>
+      <sub><strong>Floating Overlay Popovers (<code>ΔY = 0 px</code>)</strong> — Create custom 1-tap presets (<code>1m</code>–<code>180m</code>, Pomodoro cycles, 8-color dots) over a click-away scrim</sub>
     </td>
   </tr>
 </table>
@@ -79,7 +79,7 @@ Color transitions interpolate continuously in RGB strictly by remaining percenta
 | **Zero-API-Key Live Weather** | Batched single-request **Open-Meteo Forecast API** + debounced optional **Open-Meteo Geocoding API** for unlisted cities via `HttpClient` + `System.Text.Json`, WMO vector glyphs, 30-min refresh, and `timepulse-weather-cache.json` offline fallback. |
 | **Drift-Free Proportional Timer Engine** | Tracks `TargetEndUtc = DateTimeOffset.UtcNow.Add(Remaining)` across pause/resume, `+1m`/`+5m` extension, Pomodoro Focus/Break phases, overtime, and Windows sleep/wake, with continuous RGB color interpolation on every tick. |
 | **Zero-Dependency PCM Chimes** | `ChimeSynthesizer.cs` generates 16-bit 44.1 kHz RIFF/WAVE chimes (`Chime`, `Bell`, `Pulse`) in memory and plays asynchronously via Win32 `winmm.dll` (`PlaySound`) — zero bundled audio files or NuGet packages. |
-| **Locked-Height Settings & Zero-Shift Popovers** | Strict Z-ordered overlay layers inside `_mainCard` (`ΔH = 0 px` Settings with shared outer slim Fluent scrollbar; `ΔY = 0 px` scrollable click-away scrim popovers for City Picker, Preset Creator, and 8-Color Swatches). |
+| **Locked-Height Settings & Floating Popovers** | Strict Z-ordered overlay layers inside `_mainCard` (`ΔH = 0 px` Settings with shared outer slim Fluent scrollbar; `ΔY = 0 px` scrollable click-away scrim popovers for City Picker, Preset Creator, and 8-Color Swatches). |
 | **Native ARM64 & x64 Single-File Builds** | Cross-compiles self-contained standalone executables for both `win-arm64` (`PE 0xAA64`, zero Prism emulation) and `win-x64` (`PE 0x8664`) via `build.ps1` and GitHub Actions CI/CD with automated `--selftest` verification and SHA-256 checksums. |
 | **Windows 11 Suite Parity** | Shared Fluent Layered Glass app/header/tray icons, live Windows 11 Dark/Light theme sync (`AppsUseLightTheme`), **Start Minimized to Tray** / last-visibility restore, semantic hover/press overlays, `KeyboardFocusStyle`, Win32 `GetCursorPos` + `SetWindowPos` 2-axis resizing (`340–760 px`), per-monitor scaling (`85%–160%`), tri-state tray icons, and global hotkey `Ctrl+Alt+T`. |
 
@@ -111,6 +111,8 @@ Grab the latest standalone binary from [**GitHub Releases**](https://github.com/
 - **`TimePulse-win-x64.exe`** — Native Windows 11 x64 (Intel / AMD PCs)
 
 No installer, admin rights, or .NET runtime required — double-click to launch. Settings (`timepulse-settings.json`) and offline weather cache (`timepulse-weather-cache.json`) save purely portably right beside the executable.
+
+**Uninstall:** Turn off *Start with Windows* in Settings (if enabled), quit TimePulse from the tray icon, and delete `TimePulse.exe` and its `timepulse-*.json` files.
 
 ### Option 2: Build from Source
 Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on Windows 11:
@@ -154,8 +156,14 @@ time-pulse/
 
 ### Companion Apps
 - [**AudioRoute**](https://github.com/arpkan/audio-route) (`Ctrl+Alt+M`) — Floating widget for 1-tap system audio switching and isolated per-app speaker & mic routing.
-- [**CamTune**](https://github.com/arpkan/cam-tune) (`Ctrl+Alt+N`) — Floating widget for live webcam control (focus, exposure, white balance, presets, auto-restore, and zero-shift live preview).
+- [**CamTune**](https://github.com/arpkan/cam-tune) (`Ctrl+Alt+N`) — Floating widget for live webcam control (focus, exposure, white balance, presets, auto-restore, and side-docked live preview).
 - [**CalQuick**](https://github.com/arpkan/cal-quick) (`Ctrl+Alt+K`) — Floating month calendar widget with natural-text quick-add, side-docked Day Agenda, Outlook/Google sync, and Public Holidays / `.ics` feeds.
+
+---
+
+## Code Signing
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for signing scope, release approval roles, and privacy details.
 
 ---
 

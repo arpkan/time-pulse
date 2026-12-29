@@ -300,7 +300,7 @@
                 <!-- Main Body OR Locked-Height Settings Subview -->
                 <div id="widget-body" class="widget-scroll flex-1 min-h-0 overflow-y-auto flex flex-col justify-between gap-2 pr-0.5"></div>
 
-                <!-- ZERO-SHIFT FLOATING OVERLAY POPOVER + CLICK-AWAY SCRIM -->
+                <!-- FLOATING OVERLAY POPOVER + CLICK-AWAY SCRIM -->
                 <div id="modal-overlay" class="hidden absolute inset-0 z-30 rounded-[14px] flex items-center justify-center p-2.5"
                   style="background:var(--w-scrim);" onclick="if(event.target===this) closeModal();"></div>
 
@@ -486,7 +486,7 @@
       {
         id: 'new-preset',
         tag: 'Spec §3.2',
-        title: 'Zero-Shift Create Preset Popover',
+        title: 'Floating Create Preset Popover',
         desc: 'Matches CamTune\'s + Save overlay: opens over a click-away scrim (ΔY = 0 px) with quick duration chips, custom min/sec, Pomodoro cycles, sound, and 8-color accent.',
         action: () => { applyScenario('new-preset'); }
       },
@@ -972,7 +972,7 @@
       }
     }
 
-    // ---- Zero-Shift Floating Modals ----
+    // ---- Floating Modals ----
     function openZoneModal(slotIndex) {
       const z = state.zones[slotIndex];
       state.zoneSearch = '';

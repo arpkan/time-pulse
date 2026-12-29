@@ -11,7 +11,7 @@ TimePulse is the fourth sibling in the Windows 11 native Fluent floating widget 
 - **Native Single-File Builds:** `win-arm64` (PE `0xAA64`) and `win-x64` via `./build.ps1 -Arch all`.
 - **Single-Card Layout:** No side drawers. Header uses exactly 3 right-aligned `32×32 DIP` AudioRoute-parity buttons (`Pin`, smooth 8-tooth rounded Fluent `Settings` gear, `Hide to Tray`).
 - **Strict Locked-Height Settings (`DeltaH = 0 px`):** Opening Settings captures and locks `_mainCard.Height` to the main card height inside the shared outer slim vertical `ScrollViewer` (matching AudioRoute, CamTune, and CalQuick) and blocks unintended maximize.
-- **Zero-Shift Floating Popovers (`DeltaY = 0 px`):** Zone Picker, Create/Edit Preset, and 8-Color Swatch pickers render in scrollable cards inside Layer 20 (`_overlayScrim`) in `_mainCard`.
+- **Floating Overlay Popovers (`DeltaY = 0 px`):** Zone Picker, Create/Edit Preset, and 8-Color Swatch pickers render in scrollable cards inside Layer 20 (`_overlayScrim`) in `_mainCard`.
 - **Proportional Timer Color Interpolation:** Driven strictly by remaining ratio `r = RemainingSec / TotalSec` (`100%–55%` Emerald → `38%` Cyan → `22%` Amber → `≤8%` Coral/Red), with NO fixed 60-second red cutoff, and scaled pulse `Clamp(Round(TotalSec * 0.05), 3, 15)`.
 - **Zero-API-Key Weather:** Serialized Open-Meteo Forecast (batched multi-coordinate) + optional Geocoding REST APIs, offline-first 60+ city catalog, `timepulse-weather-cache.json` fallback.
 - **Startup Visibility & Global Hotkey:** `StartMinimized || !LastWindowVisible` starts silently in tray with a pre-initialized HWND so `Ctrl+Alt+T` (Show / Hide) works immediately.
