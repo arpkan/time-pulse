@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TimePulse — Interactive UI Design (v1.4)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    /* Unified Windows 11 Fluent Widget Tokens (AudioRoute + CamTune + CalQuick + TimePulse Suite) */
+    .win-shell[data-widget-theme="dark"] {
+      --w-card: rgba(25, 28, 36, 0.96);
+      --w-card-border: rgba(255, 255, 255, 0.22);
+      --w-card-top-spec: rgba(255, 255, 255, 0.14);
+      --w-section: rgba(255, 255, 255, 0.055);
+      --w-section-sys: rgba(96, 205, 255, 0.05);
+      --w-section-border: rgba(255, 255, 255, 0.11);
+      --w-control: #20242e;
+      --w-control-border: #2f3648;
+      --w-text: #eef1f7;
+      --w-muted: #9aa3b5;
+      --w-switch-off: #20242e;
+      --w-switch-border-off: rgba(255, 255, 255, 0.28);
+      --w-switch-knob-off: #b5bece;
+      --w-accent: #60cdff;
+      --w-accent-fg: #09131c;
+      --w-accent-bg: rgba(96, 205, 255, 0.17);
+      --w-success: #6ee7b7;
+      --w-success-fg: #082018;
+      --w-success-bg: rgba(110, 231, 183, 0.16);
+      --w-warn: #fbbf24;
+      --w-warn-bg: rgba(251, 191, 36, 0.16);
+      --w-error: #f87171;
+      --w-error-bg: rgba(239, 68, 68, 0.18);
+      --w-night: #a5b4fc;
+      --w-popover: rgba(26, 31, 44, 0.98);
+      --w-scrim: rgba(9, 12, 18, 0.60);
+      --w-toast: rgba(22, 42, 56, 0.97);
+      --w-hover: rgba(255, 255, 255, 0.11);
+      --w-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .win-shell[data-widget-theme="light"] {
+      --w-card: rgba(249, 250, 253, 0.97);
+      --w-card-border: rgba(22, 27, 38, 0.14);
+      --w-card-top-spec: rgba(255, 255, 255, 0.95);
+      --w-section: rgba(22, 27, 38, 0.035);
+      --w-section-sys: rgba(0, 103, 192, 0.055);
+      --w-section-border: rgba(22, 27, 38, 0.10);
+      --w-control: #ffffff;
+      --w-control-border: #cfd7e6;
+      --w-text: #161b26;
+      --w-muted: #5a657b;
+      --w-switch-off: #e2e7f0;
+      --w-switch-border-off: rgba(90, 101, 123, 0.40);
+      --w-switch-knob-off: #5a657b;
+      --w-accent: #0067c0;
+      --w-accent-fg: #ffffff;
+      --w-accent-bg: rgba(0, 103, 192, 0.12);
+      --w-success: #0f7b4c;
+      --w-success-fg: #ffffff;
+      --w-success-bg: rgba(15, 123, 76, 0.12);
+      --w-warn: #b45309;
+      --w-warn-bg: rgba(180, 83, 9, 0.11);
+      --w-error: #c42b1c;
+      --w-error-bg: rgba(196, 43, 28, 0.11);
+      --w-night: #6366f1;
+      --w-popover: rgba(255, 255, 255, 0.98);
+      --w-scrim: rgba(15, 23, 42, 0.28);
+      --w-toast: rgba(24, 34, 48, 0.96);
+      --w-hover: rgba(0, 0, 0, 0.05);
+      --w-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+    }
+
+    .win-card {
+      background: var(--w-card);
+      border: 1px solid var(--w-card-border);
+      box-shadow: inset 0 1px 0 var(--w-card-top-spec), var(--w-shadow);
+      color: var(--w-text);
+    }
+
+    .btn-semantic {
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+    .btn-semantic::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      pointer-events: none;
+      transition: background 0.14s ease;
+    }
+    .btn-semantic:hover::after {
+      background: var(--w-hover);
+    }
+
+    .widget-scroll::-webkit-scrollbar { width: 6px; }
+    .widget-scroll::-webkit-scrollbar-track { background: transparent; }
+    .widget-scroll::-webkit-scrollbar-thumb {
+      background: rgba(154, 163, 181, 0.35);
+      border-radius: 999px;
+    }
+    .widget-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(96, 205, 255, 0.65);
+    }
+
+    .desktop-stage {
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(251, 191, 36, 0.14), transparent 46%),
+        radial-gradient(circle at 82% 80%, rgba(96, 205, 255, 0.14), transparent 48%);
+    }
+
+    .fluent-switch {
+      width: 38px;
+      height: 20px;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.16s ease, border-color 0.16s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .fluent-switch-knob {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      position: absolute;
+      top: 2px;
+      transition: left 0.16s ease, background 0.16s ease;
+    }
+
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pop-up { animation: popUp 0.14s ease-out; }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .alert-pulse { animation: pulseSoft 1.3s ease-in-out infinite; }
+
+    .resize-handle {
+      position: absolute;
+      z-index: 25;
+      touch-action: none;
+    }
+    .resize-handle-e { top: 12px; bottom: 14px; right: -4px; width: 9px; cursor: ew-resize; }
+    .resize-handle-w { top: 12px; bottom: 14px; left: -4px; width: 9px; cursor: ew-resize; }
+    .resize-handle-s { left: 14px; right: 14px; bottom: -4px; height: 9px; cursor: ns-resize; }
+    .resize-handle-se {
+      right: 0; bottom: 0; width: 16px; height: 16px;
+      cursor: nwse-resize;
+      display: flex; align-items: flex-end; justify-content: flex-end;
+      padding: 3px;
+      color: var(--w-muted);
+      opacity: 0.5;
+      transition: opacity 0.14s ease, color 0.14s ease;
+    }
+    .resize-handle-se:hover,
+    .win-card.is-resizing .resize-handle-se {
+      opacity: 1;
+      color: var(--w-accent);
+    }
+    .win-card.is-resizing { border-color: var(--w-accent); }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- Header & Theme / Layout Controls -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg font-semibold text-[var(--foreground)]">TimePulse — Interactive UI Design (v1.4)</h1>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">Single-Card · 3 World Clocks + Live Weather + Proportional Visual Timer</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Streamlined single-card floating widget matching <strong class="text-[var(--foreground)]">AudioRoute</strong>, <strong class="text-[var(--foreground)]">CamTune</strong>, and <strong class="text-[var(--foreground)]">CalQuick</strong>: <strong class="text-[var(--foreground)]">3 space-optimized World Clock + Live Weather cards</strong>, an enlarged <strong class="text-[var(--foreground)]"><code>96×96</code> visual timer circle</strong> whose color scales proportionally to total duration (so even a <code>1m</code> timer glides smoothly from Emerald → Cyan → Amber → Coral/Red), 1-tap presets, and strict locked-height scrollable Settings.
+        </p>
+        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+          <a href="./time-pulse-spec-v1.html" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Specification v1.4 →</a>
+          <span class="text-xs text-[var(--muted-foreground)]">·</span>
+          <span class="text-xs text-[var(--muted-foreground)]">Try <strong>▶ Demo 1m Timer</strong> to watch a short 60s timer start in Emerald and blend smoothly through every color!</span>
+        </div>
+      </div>
+
+      <!-- Widget Theme + City Layout Controls -->
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs text-[var(--muted-foreground)]">Clocks:</span>
+          <div class="inline-flex rounded-xl p-1 bg-[var(--card)] border border-[var(--border)]">
+            <button id="layout-grid" onclick="setClockLayout('grid')"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer">3-Col Grid</button>
+            <button id="layout-rows" onclick="setClockLayout('rows')"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer">3-Row Strip</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs text-[var(--muted-foreground)]">Theme:</span>
+          <div class="inline-flex rounded-xl p-1 bg-[var(--card)] border border-[var(--border)]">
+            <button id="theme-dark" onclick="setWidgetTheme('dark')"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer">Dark</button>
+            <button id="theme-light" onclick="setWidgetTheme('light')"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer">Light</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- View Scenario Pills -->
+    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+      <span class="text-xs font-medium text-[var(--muted-foreground)] mr-1 shrink-0">Scenarios:</span>
+      <button data-scenario="compact" onclick="applyScenario('compact')" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer shrink-0">Compact (~260 px)</button>
+      <button data-scenario="running" onclick="applyScenario('running')" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer shrink-0">Active 15m Sprint</button>
+      <button data-scenario="rows" onclick="applyScenario('rows')" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer shrink-0">3-Row Strip Mode</button>
+      <button data-scenario="new-preset" onclick="applyScenario('new-preset')" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer shrink-0">+ New Timer Preset</button>
+      <button data-scenario="pick-zone" onclick="applyScenario('pick-zone')" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer shrink-0">Pick City &amp; Weather</button>
+      <button data-scenario="complete" onclick="applyScenario('complete')" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer shrink-0">Timer Complete</button>
+      <button data-scenario="settings" onclick="applyScenario('settings')" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer shrink-0">Settings</button>
+      <button onclick="resetDemo()" class="ml-auto px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer shrink-0">Reset Demo</button>
+    </div>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Simulated Windows 11 Desktop Stage + Single Floating Card + Tray -->
+      <div class="lg:col-span-8 space-y-4">
+        <div id="desktop-stage" class="desktop-stage rounded-2xl border border-[var(--border)] bg-[var(--content)] p-4 sm:p-5 flex flex-col gap-4 overflow-x-auto">
+
+          <!-- Stage Toolbar -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <div class="flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+              <span>Single-Card Floating Widget · Drag edges or corner to resize</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setCardPreset(340, null)" class="size-preset-btn px-2 py-0.5 rounded text-xs border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">340 Min</button>
+              <button onclick="setCardPreset(380, null)" class="size-preset-btn px-2 py-0.5 rounded text-xs border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">380 × Auto</button>
+              <button onclick="setCardPreset(460, null)" class="size-preset-btn px-2 py-0.5 rounded text-xs border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">460 Wide</button>
+              <span id="size-readout" class="font-mono text-xs px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]"></span>
+            </div>
+          </div>
+
+          <!-- Centered Floating Card Stage -->
+          <div class="w-full min-h-[288px] flex items-start justify-center py-1">
+            <div id="win-shell" class="win-shell" data-widget-theme="dark">
+
+              <!-- MAIN FLOATING TIMEPULSE CARD -->
+              <div id="win-main" class="win-card flex flex-col max-w-full rounded-[14px] p-3 relative select-none" style="width:380px;">
+                <!-- Interactive Edge & Corner Resize Handles -->
+                <div class="resize-handle resize-handle-w" onpointerdown="startResize(event, 'w')" title="Drag left edge to resize width"></div>
+                <div class="resize-handle resize-handle-e" onpointerdown="startResize(event, 'e')" title="Drag right edge to resize width"></div>
+                <div class="resize-handle resize-handle-s" onpointerdown="startResize(event, 's')" ondblclick="resetCardHeight()" title="Drag bottom edge to resize height · Double-click for Auto-fit"></div>
+                <div class="resize-handle resize-handle-se" onpointerdown="startResize(event, 'se')" ondblclick="resetCardHeight()" title="Drag corner to resize width &amp; height · Double-click for Auto-fit">
+                  <svg class="w-2.5 h-2.5" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+                    <path d="M9 4.5 L4.5 9 M9 7.8 L7.8 9" />
+                  </svg>
+                </div>
+
+                <!-- Header Bar (20x20 Fluent Layered Glass Icon + Status Dot + TimePulse + Live Timer Pill + 3 AudioRoute-Parity Actions) -->
+                <div class="flex items-center justify-between gap-1.5 mb-2 shrink-0">
+                  <div class="flex items-center gap-1.5 min-w-0 cursor-move" title="Drag here to move widget">
+                    <div class="relative w-[22px] h-[20px] shrink-0 flex items-center">
+                      <svg class="w-5 h-5" viewBox="0 0 100 100">
+                        <defs>
+                          <linearGradient id="hdr-tp-back" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fbbf24"/>
+                            <stop offset="52%" stop-color="#f97316"/>
+                            <stop offset="100%" stop-color="#ec4899"/>
+                          </linearGradient>
+                          <linearGradient id="hdr-tp-glass" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.95"/>
+                            <stop offset="100%" stop-color="#fde68a" stop-opacity="0.74"/>
+                          </linearGradient>
+                        </defs>
+                        <rect x="26" y="10" width="63" height="62" rx="19" fill="url(#hdr-tp-back)"/>
+                        <rect x="9" y="23" width="73" height="64" rx="18" fill="url(#hdr-tp-glass)" stroke="rgba(255,255,255,0.92)" stroke-width="2.2"/>
+                        <circle cx="45.5" cy="55" r="20" fill="none" stroke="#0f172a" stroke-opacity="0.22" stroke-width="4.5"/>
+                        <path d="M45.5 35 A20 20 0 1 1 28 65" fill="none" stroke="#0284c7" stroke-width="4.8" stroke-linecap="round"/>
+                        <path d="M45.5 55 L45.5 43 M45.5 55 L55 59" fill="none" stroke="#0f172a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="45.5" cy="55" r="3.4" fill="#f97316"/>
+                      </svg>
+                      <span id="hdr-dot" class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full transition-colors" style="border:1.5px solid var(--w-card);"></span>
+                    </div>
+                    <span class="text-[13px] font-semibold truncate" style="color:var(--w-text);">TimePulse</span>
+                    <button id="hdr-timer-pill" onclick="onHeaderPillClick()" title="Click to Pause/Resume or dismiss alert"
+                      class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold cursor-pointer btn-semantic shrink-0 tabular-nums"
+                      style="font-size:11px;"></button>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0" id="header-actions"></div>
+                </div>
+
+                <!-- Main Body OR Locked-Height Settings Subview -->
+                <div id="widget-body" class="widget-scroll flex-1 min-h-0 overflow-y-auto flex flex-col justify-between gap-2 pr-0.5"></div>
+
+                <!-- ZERO-SHIFT FLOATING OVERLAY POPOVER + CLICK-AWAY SCRIM -->
+                <div id="modal-overlay" class="hidden absolute inset-0 z-30 rounded-[14px] flex items-center justify-center p-2.5"
+                  style="background:var(--w-scrim);" onclick="if(event.target===this) closeModal();"></div>
+
+                <!-- Non-Resizing Floating Toast Overlay -->
+                <div id="toast-overlay" class="hidden absolute left-2.5 right-2.5 bottom-2.5 z-40 pop-up">
+                  <div class="rounded-lg px-3 py-1.5 flex items-center justify-between gap-2 text-xs shadow-lg"
+                    style="background:var(--w-toast);border:1px solid var(--w-accent);color:#eef1f7;">
+                    <span id="toast-msg" class="truncate"></span>
+                    <div id="toast-actions" class="flex items-center gap-1.5 shrink-0"></div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Simulated Windows System Tray Strip -->
+          <div class="w-full pt-1 flex justify-center">
+            <div class="w-full max-w-[380px] flex items-center justify-between px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)]">
+              <div class="text-xs text-[var(--muted-foreground)] flex items-center gap-2 min-w-0">
+                <span class="font-medium text-[var(--foreground)] shrink-0">System Tray</span>
+                <span id="tray-status-note" class="text-xs truncate tabular-nums"></span>
+              </div>
+              <div class="relative shrink-0">
+                <button id="tray-icon-btn" onclick="toggleTrayMenu()" title="Click to open tray context menu"
+                  class="w-8 h-8 rounded-lg flex items-center justify-center border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer relative">
+                  <svg class="w-5 h-5" viewBox="0 0 100 100">
+                    <defs>
+                      <linearGradient id="tr-tp-back" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#fbbf24"/>
+                        <stop offset="52%" stop-color="#f97316"/>
+                        <stop offset="100%" stop-color="#ec4899"/>
+                      </linearGradient>
+                      <linearGradient id="tr-tp-glass" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.95"/>
+                        <stop offset="100%" stop-color="#fde68a" stop-opacity="0.74"/>
+                      </linearGradient>
+                    </defs>
+                    <rect x="26" y="10" width="63" height="62" rx="19" fill="url(#tr-tp-back)"/>
+                    <rect x="9" y="23" width="73" height="64" rx="18" fill="url(#tr-tp-glass)" stroke="rgba(255,255,255,0.92)" stroke-width="2.2"/>
+                    <circle cx="45.5" cy="55" r="20" fill="none" stroke="#0f172a" stroke-opacity="0.22" stroke-width="4.5"/>
+                    <path d="M45.5 35 A20 20 0 1 1 28 65" fill="none" stroke="#0284c7" stroke-width="4.8" stroke-linecap="round"/>
+                    <path d="M45.5 55 L45.5 43 M45.5 55 L55 59" fill="none" stroke="#0f172a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="45.5" cy="55" r="3.4" fill="#f97316"/>
+                  </svg>
+                  <span id="tray-badge-dot" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[var(--card)]"></span>
+                </button>
+                <div id="tray-menu" class="hidden absolute right-0 bottom-10 z-40 w-64 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl p-1.5 text-xs space-y-0.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Quick Actions + Interactive Walkthrough -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Try Live Interactions</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Test proportional color transitions on any duration (try a 1m timer!), Grid/Rows &amp; locked-height Settings:</p>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="demoOneMinTimer()" class="px-2.5 py-1 rounded-lg border border-[var(--success)] bg-[var(--content)] text-[var(--success)] font-medium cursor-pointer transition">▶ Demo 1m Timer</button>
+            <button onclick="demoTimerPhase(0.75)" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--success)] cursor-pointer transition">🟢 75% Left</button>
+            <button onclick="demoTimerPhase(0.40)" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] cursor-pointer transition">🔵 40% Left</button>
+            <button onclick="demoTimerPhase(0.22)" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--warning)] cursor-pointer transition">🟡 22% Left</button>
+            <button onclick="demoTimerPhase(0.08)" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--error)] cursor-pointer transition">🔴 8% Left</button>
+            <button onclick="demoFinalSeconds()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] cursor-pointer transition">⏱ Demo 5s End</button>
+            <button onclick="setClockLayout(state.clockLayout==='grid'?'rows':'grid')" class="px-2.5 py-1 rounded-lg border border-[var(--primary)] bg-[var(--content)] text-[var(--primary)] font-medium cursor-pointer transition">⊞ Grid / Rows</button>
+            <button onclick="toggleTempUnit()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] cursor-pointer transition">🌡 °C / °F</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Interactive Walkthrough</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Click to inspect</span>
+          </div>
+          <div id="callout-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Document Revision History -->
+    <footer class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Document Change Log</h2>
+        <span class="text-xs text-[var(--muted-foreground)]">Current: v1.4</span>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--primary)] shrink-0">v1.4 · 2026-12-29</span>
+          <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Proportional Duration-Scaled Smooth Color Transitions:</strong> Removed the fixed <code>≤60 s</code> cutoff so short timers (e.g. <code>1m</code>) start cleanly in <strong>Emerald</strong> instead of jumping straight to red. Ring, radial inner glow, header pill, and tray dot now smoothly RGB-interpolate by remaining percentage (<code>100%–55%</code> Emerald → <code>38%</code> Cyan → <code>22%</code> Amber → <code>≤8%</code> Coral/Red), with a duration-scaled final-5% pulse (clamped <code>3–15 s</code>) and a live <code>▶ Demo 1m Timer</code> preview button.</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--muted-foreground)] shrink-0">v1.3 · 2026-12-29</span>
+          <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Single-Card Focus, Bigger Dynamic Visual Timer Circle &amp; Locked-Height Settings:</strong> (1) Removed the redundant side drawer and streamlined the header to 3 AudioRoute-parity buttons (<code>Pin</code>, smooth 8-tooth <code>Settings</code> gear, <code>Hide</code>); (2) Enlarged the visual timer circle to a prominent <code>96×96 px</code> dial with countdown digits inside—paired horizontally beside transport controls &amp; 1-tap preset chips; (3) Strictly locked Settings card height to the exact main-card height (<code>ΔH = 0 px</code>) with a sticky <code>← Back</code> header and internal scrollbar.</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--muted-foreground)] shrink-0">v1.2 · 2026-12-29</span>
+          <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">City Card Space Optimization for Live Weather:</strong> Removed the redundant <code>WORLD CLOCKS</code> header (+20 px saved), moved weather chip (<code>⛅ 2°</code>, clickable to toggle <code>°C/°F</code>) to Row 3 opposite <code>Tue 29</code> / <code>+1d</code> so city names never clip at <code>380 px</code> or <code>340 px</code>, and added the optional <code>3-Row Strip</code> layout mode.</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--muted-foreground)] shrink-0">v1.1 · 2026-12-29</span>
+          <span class="text-[var(--muted-foreground)]">Added <strong class="text-[var(--foreground)]">live per-zone Weather</strong> powered by zero-API-key <strong class="text-[var(--foreground)]">Open-Meteo</strong> with WMO vector glyphs, <code>°C/°F</code> toggle, feels-like/high-low tooltips, and offline fallback.</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--muted-foreground)] shrink-0">v1.0 · 2026-12-29</span>
+          <span class="text-[var(--muted-foreground)]">Initial standalone interactive UI design for <strong class="text-[var(--foreground)]">TimePulse</strong> aligned with the <strong class="text-[var(--foreground)]">AudioRoute</strong>, <strong class="text-[var(--foreground)]">CamTune</strong>, and <strong class="text-[var(--foreground)]">CalQuick</strong> Windows 11 Fluent suite.</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const SVG = {
+      pin: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8c0 .8-.5 1.4-1.1 1.7l-1.8.9c-.7.4-1.1 1.1-1.1 1.8V16h14v-.8c0-.7-.4-1.4-1.1-1.8l-1.8-.9c-.6-.3-1.1-.9-1.1-1.7V6l1-1V4H8v1l1 1z"/></svg>`,
+      gear: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+      min: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg>`,
+      sun: `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+      moon: `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+      partly: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41"/><path d="M15.9 11.6A4 4 0 0 0 9.2 8.7"/><path d="M7 19h10a4 4 0 0 0 .5-7.97 5 5 0 0 0-9.6-1.3A3.5 3.5 0 0 0 7 19z"/></svg>`,
+      cloud: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 19h11a4 4 0 0 0 .5-7.97 5.5 5.5 0 0 0-10.6-1.4A3.7 3.7 0 0 0 6.5 19z"/></svg>`,
+      rain: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h11a4 4 0 0 0 .5-7.97 5.2 5.2 0 0 0-10.1-1.3A3.5 3.5 0 0 0 6 15z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/></svg>`,
+      snow: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h11a4 4 0 0 0 .5-7.97 5.2 5.2 0 0 0-10.1-1.3A3.5 3.5 0 0 0 6 15z"/><circle cx="8" cy="19.5" r="0.8" fill="currentColor"/><circle cx="12" cy="20.5" r="0.8" fill="currentColor"/><circle cx="16" cy="19.5" r="0.8" fill="currentColor"/></svg>`,
+      fog: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 10h16M6 14h12M4 18h14"/></svg>`,
+      storm: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h11a4 4 0 0 0 .5-7.97 5.2 5.2 0 0 0-10.1-1.3A3.5 3.5 0 0 0 6 15z"/><path d="M13 15l-2 4h3l-1.5 3.5"/></svg>`,
+      play: `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4.5l14 7.5-14 7.5z"/></svg>`,
+      pause: `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.5" height="15" rx="1.2"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1.2"/></svg>`,
+      reset: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`,
+      check: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5 11-11"/></svg>`
+    };
+
+    const FLUENT_SWATCHES = [
+      { hex: '#60cdff', name: 'Cyan' },
+      { hex: '#3b82f6', name: 'Azure' },
+      { hex: '#34d399', name: 'Mint' },
+      { hex: '#2dd4bf', name: 'Teal' },
+      { hex: '#a78bfa', name: 'Violet' },
+      { hex: '#f472b6', name: 'Berry' },
+      { hex: '#fb7185', name: 'Coral' },
+      { hex: '#fbbf24', name: 'Amber' }
+    ];
+
+    const TIMEZONE_CATALOG = [
+      { iana: 'Europe/Berlin', winId: 'W. Europe Standard Time', city: 'Berlin', code: 'BER', region: 'Germany (CET/CEST)', lat: 52.52, lon: 13.405, weather: { tempC: 2, feelsC: -1, hiC: 4, loC: -2, cond: 'partly', label: 'Partly Cloudy' } },
+      { iana: 'Asia/Bangkok', winId: 'SE Asia Standard Time', city: 'Bangkok', code: 'BKK', region: 'Thailand (ICT)', lat: 13.756, lon: 100.502, weather: { tempC: 31, feelsC: 34, hiC: 33, loC: 24, cond: 'clear', label: 'Clear' } },
+      { iana: 'America/Los_Angeles', winId: 'Pacific Standard Time', city: 'San Fran', code: 'SFO', region: 'US Pacific (PST/PDT)', lat: 37.775, lon: -122.419, weather: { tempC: 11, feelsC: 10, hiC: 14, loC: 8, cond: 'fog', label: 'Coastal Fog' } },
+      { iana: 'America/New_York', winId: 'Eastern Standard Time', city: 'New York', code: 'NYC', region: 'US Eastern (EST/EDT)', lat: 40.713, lon: -74.006, weather: { tempC: 4, feelsC: 1, hiC: 6, loC: -1, cond: 'cloud', label: 'Overcast' } },
+      { iana: 'Europe/London', winId: 'GMT Standard Time', city: 'London', code: 'LON', region: 'United Kingdom (GMT/BST)', lat: 51.507, lon: -0.128, weather: { tempC: 7, feelsC: 5, hiC: 9, loC: 4, cond: 'rain', label: 'Light Rain' } },
+      { iana: 'Asia/Tokyo', winId: 'Tokyo Standard Time', city: 'Tokyo', code: 'TYO', region: 'Japan (JST)', lat: 35.676, lon: 139.650, weather: { tempC: 8, feelsC: 6, hiC: 11, loC: 3, cond: 'clear', label: 'Clear' } },
+      { iana: 'Asia/Singapore', winId: 'Singapore Standard Time', city: 'Singapore', code: 'SGP', region: 'Singapore (SGT)', lat: 1.352, lon: 103.820, weather: { tempC: 29, feelsC: 33, hiC: 31, loC: 26, cond: 'storm', label: 'Showers' } },
+      { iana: 'Australia/Sydney', winId: 'AUS Eastern Standard Time', city: 'Sydney', code: 'SYD', region: 'Australia (AEDT/AEST)', lat: -33.869, lon: 151.209, weather: { tempC: 25, feelsC: 25, hiC: 27, loC: 19, cond: 'clear', label: 'Sunny' } },
+      { iana: 'Asia/Dubai', winId: 'Arabian Standard Time', city: 'Dubai', code: 'DXB', region: 'UAE (GST)', lat: 25.205, lon: 55.271, weather: { tempC: 24, feelsC: 24, hiC: 26, loC: 18, cond: 'clear', label: 'Clear' } },
+      { iana: 'Asia/Kolkata', winId: 'India Standard Time', city: 'Bengaluru', code: 'BLR', region: 'India (IST)', lat: 12.972, lon: 77.595, weather: { tempC: 23, feelsC: 23, hiC: 27, loC: 16, cond: 'partly', label: 'Partly Cloudy' } },
+      { iana: 'Asia/Seoul', winId: 'Korea Standard Time', city: 'Seoul', code: 'SEL', region: 'South Korea (KST)', lat: 37.567, lon: 126.978, weather: { tempC: -2, feelsC: -6, hiC: 1, loC: -6, cond: 'snow', label: 'Light Snow' } },
+      { iana: 'Asia/Shanghai', winId: 'China Standard Time', city: 'Shanghai', code: 'SHA', region: 'China (CST)', lat: 31.230, lon: 121.474, weather: { tempC: 9, feelsC: 7, hiC: 11, loC: 4, cond: 'cloud', label: 'Cloudy' } },
+      { iana: 'Europe/Zurich', winId: 'W. Europe Standard Time', city: 'Zurich', code: 'ZRH', region: 'Switzerland (CET/CEST)', lat: 47.377, lon: 8.542, weather: { tempC: 0, feelsC: -3, hiC: 2, loC: -4, cond: 'snow', label: 'Flurries' } },
+      { iana: 'America/Chicago', winId: 'Central Standard Time', city: 'Chicago', code: 'CHI', region: 'US Central (CST/CDT)', lat: 41.878, lon: -87.630, weather: { tempC: -3, feelsC: -8, hiC: 0, loC: -7, cond: 'snow', label: 'Snow' } },
+      { iana: 'America/Toronto', winId: 'Eastern Standard Time', city: 'Toronto', code: 'YYZ', region: 'Canada (EST/EDT)', lat: 43.653, lon: -79.383, weather: { tempC: -1, feelsC: -5, hiC: 1, loC: -5, cond: 'cloud', label: 'Cloudy' } },
+      { iana: 'America/Sao_Paulo', winId: 'E. South America Standard Time', city: 'São Paulo', code: 'GRU', region: 'Brazil (BRT)', lat: -23.551, lon: -46.633, weather: { tempC: 26, feelsC: 28, hiC: 29, loC: 20, cond: 'rain', label: 'Warm Rain' } },
+      { iana: 'Pacific/Auckland', winId: 'New Zealand Standard Time', city: 'Auckland', code: 'AKL', region: 'New Zealand (NZDT/NZST)', lat: -36.849, lon: 174.763, weather: { tempC: 21, feelsC: 21, hiC: 23, loC: 16, cond: 'partly', label: 'Breezy' } },
+      { iana: 'UTC', winId: 'UTC', city: 'UTC', code: 'UTC', region: 'Coordinated Universal Time', lat: null, lon: null, weather: null }
+    ];
+
+    const CALLOUTS = [
+      {
+        id: 'three-zones',
+        tag: 'Spec §3.1',
+        title: 'Space-Optimized City + Weather Cards (Grid / Rows)',
+        desc: 'Drops redundant header chrome (+20 px saved) and splits Row 1 (City + +6h) from Row 3 (⛅ 2° + Tue 29) so names never clip at 380 px—or switch to 3-Row Strip for full weather conditions.',
+        action: () => { setClockLayout(state.clockLayout === 'grid' ? 'rows' : 'grid'); }
+      },
+      {
+        id: 'timer-presets',
+        tag: 'Spec §3.2',
+        title: '96×96 Visual Timer Circle + Proportional Smooth Colors',
+        desc: 'Big radial countdown dial with digits inside smoothly RGB-blends by % remaining (100–55% Emerald → 38% Cyan → 22% Amber → ≤8% Coral/Red), scaling seamlessly for 1m or 60m timers.',
+        action: () => { demoOneMinTimer(); }
+      },
+      {
+        id: 'new-preset',
+        tag: 'Spec §3.2',
+        title: 'Zero-Shift Create Preset Popover',
+        desc: 'Matches CamTune\'s + Save overlay: opens over a click-away scrim (ΔY = 0 px) with quick duration chips, custom min/sec, Pomodoro cycles, sound, and 8-color accent.',
+        action: () => { applyScenario('new-preset'); }
+      },
+      {
+        id: 'pick-city',
+        tag: 'Spec §3.1',
+        title: 'Offline-First City Picker + Open-Meteo Weather',
+        desc: 'Built-in 80+ global cities and all Windows time zones search 100% offline; unlisted smaller cities resolve online via zero-API-key Open-Meteo geocoding and save locally.',
+        action: () => { applyScenario('pick-zone'); }
+      },
+      {
+        id: 'completion',
+        tag: 'Spec §2.3 · §5.1',
+        title: 'Live Header Pill, Tray Badge & Completion Alert',
+        desc: 'Clean 3-button AudioRoute header leaves generous room for the color-matched countdown pill, tri-state tray icon badge, and non-resizing completion toast.',
+        action: () => { applyScenario('complete'); }
+      },
+      {
+        id: 'settings',
+        tag: 'Spec §4',
+        title: 'Strict Locked-Height Scrollable Settings (ΔH = 0 px)',
+        desc: 'Opening Settings locks the exact main-card height with a sticky ← Back header and slim scrollbar—never expanding the window—while popovers float over a click-away scrim.',
+        action: () => { applyScenario('settings'); }
+      }
+    ];
+
+    let state = {};
+    let toastTimer = null;
+    let tickInterval = null;
+    let activeScenario = 'compact';
+
+    function initState() {
+      state = {
+        widgetTheme: 'dark',
+        themePref: 'Auto',
+        view: 'main',
+        pinnedTop: true,
+        use24h: true,
+        showSeconds: false,
+        showWeather: true,
+        clockLayout: 'grid', // 'grid' | 'rows'
+        tempUnit: 'C',
+        autoStartPreset: true,
+        soundMode: 'Chime',
+        overtimeEnabled: true,
+        startup: true,
+        hotkeys: true,
+        scale: 125,
+        cardWidth: 380,
+        cardHeight: null,
+        lockedCardHeight: 266,
+        trayMenuOpen: false,
+        modal: null,
+        zoneSearch: '',
+        zoneDraft: null,
+        presetDraft: null,
+        zones: [
+          { id: 'z1', iana: 'Europe/Berlin', winId: 'W. Europe Standard Time', alias: 'Berlin', code: 'BER', color: '#60cdff', isHome: true, lat: 52.52, lon: 13.405, weather: { tempC: 2, feelsC: -1, hiC: 4, loC: -2, cond: 'partly', label: 'Partly Cloudy' } },
+          { id: 'z2', iana: 'Asia/Bangkok', winId: 'SE Asia Standard Time', alias: 'Bangkok', code: 'BKK', color: '#fbbf24', isHome: false, lat: 13.756, lon: 100.502, weather: { tempC: 31, feelsC: 34, hiC: 33, loC: 24, cond: 'clear', label: 'Clear' } },
+          { id: 'z3', iana: 'America/Los_Angeles', winId: 'Pacific Standard Time', alias: 'San Fran', code: 'SFO', color: '#34d399', isHome: false, lat: 37.775, lon: -122.419, weather: { tempC: 11, feelsC: 10, hiC: 14, loC: 8, cond: 'fog', label: 'Coastal Fog' } }
+        ],
+        presets: [
+          { id: 'break5', name: '5m Break', durationSec: 5 * 60, breakSec: 0, cycles: 1, sound: 'Chime', color: '#34d399' },
+          { id: 'sprint15', name: '15m Sprint', durationSec: 15 * 60, breakSec: 0, cycles: 1, sound: 'Chime', color: '#60cdff' },
+          { id: 'focus25', name: '25m Focus', durationSec: 25 * 60, breakSec: 5 * 60, cycles: 4, sound: 'Bell', color: '#a78bfa' },
+          { id: 'deep45', name: '45m Deep', durationSec: 45 * 60, breakSec: 10 * 60, cycles: 2, sound: 'Pulse', color: '#fbbf24' }
+        ],
+        timer: {
+          presetId: 'sprint15',
+          status: 'idle',
+          phase: 'focus',
+          currentCycle: 1,
+          totalSec: 15 * 60,
+          remainingSec: 15 * 60,
+          overtimeSec: 0
+        },
+        undoPayload: null
+      };
+    }
+
+    const TIMER_COLOR_STOPS = {
+      dark: [
+        { r: 1.00, rgb: [110, 231, 183] }, // #6EE7B7 Emerald
+        { r: 0.55, rgb: [110, 231, 183] }, // Hold fresh Emerald through first 45%
+        { r: 0.38, rgb: [96, 205, 255]  }, // #60CDFF Cyan
+        { r: 0.22, rgb: [251, 191, 36]  }, // #FBBF24 Amber
+        { r: 0.08, rgb: [248, 113, 113] }, // #F87171 Coral/Red
+        { r: 0.00, rgb: [248, 113, 113] }
+      ],
+      light: [
+        { r: 1.00, rgb: [15, 123, 76]  }, // #0F7B4C Emerald
+        { r: 0.55, rgb: [15, 123, 76]  },
+        { r: 0.38, rgb: [0, 103, 192]  }, // #0067C0 Cyan
+        { r: 0.22, rgb: [180, 83, 9]   }, // #B45309 Amber
+        { r: 0.08, rgb: [196, 43, 28]  }, // #C42B1C Coral/Red
+        { r: 0.00, rgb: [196, 43, 28]  }
+      ]
+    };
+
+    function interpolateTimerRgb(remRatio) {
+      const stops = state.widgetTheme === 'light' ? TIMER_COLOR_STOPS.light : TIMER_COLOR_STOPS.dark;
+      const clamped = Math.max(0, Math.min(1, remRatio));
+      for (let i = 0; i < stops.length - 1; i++) {
+        const hi = stops[i];
+        const lo = stops[i + 1];
+        if (clamped <= hi.r && clamped >= lo.r) {
+          const span = hi.r - lo.r;
+          const t = span > 0 ? (hi.r - clamped) / span : 0;
+          return [
+            Math.round(hi.rgb[0] + (lo.rgb[0] - hi.rgb[0]) * t),
+            Math.round(hi.rgb[1] + (lo.rgb[1] - hi.rgb[1]) * t),
+            Math.round(hi.rgb[2] + (lo.rgb[2] - hi.rgb[2]) * t)
+          ];
+        }
+      }
+      return stops[stops.length - 1].rgb;
+    }
+
+    function getTimerVisualColor(t) {
+      if (t.status === 'done') return { stroke: 'var(--w-error)', bg: 'var(--w-error-bg)', pulse: true, tier: 'Done' };
+      if (t.status === 'paused') return { stroke: 'var(--w-warn)', bg: 'var(--w-warn-bg)', pulse: false, tier: 'Paused' };
+      if (t.status === 'idle') return { stroke: 'var(--w-accent)', bg: 'var(--w-accent-bg)', pulse: false, tier: 'Ready' };
+      if (t.phase === 'break') return { stroke: 'var(--w-success)', bg: 'var(--w-success-bg)', pulse: false, tier: 'Break' };
+      const remRatio = t.totalSec > 0 ? Math.max(0, Math.min(1, t.remainingSec / t.totalSec)) : 0;
+      const [r, g, b] = interpolateTimerRgb(remRatio);
+      const alpha = state.widgetTheme === 'light' ? 0.12 : 0.16;
+      const pulseSec = Math.min(15, Math.max(3, Math.round(t.totalSec * 0.05)));
+      const tier = remRatio <= 0.10 ? 'Final' : remRatio <= 0.25 ? 'Wrap up' : remRatio <= 0.50 ? 'Halfway' : 'Focus';
+      return {
+        stroke: `rgb(${r}, ${g}, ${b})`,
+        bg: `rgba(${r}, ${g}, ${b}, ${alpha})`,
+        pulse: t.remainingSec <= pulseSec,
+        tier
+      };
+    }
+
+    function demoOneMinTimer() {
+      state.view = 'main';
+      state.modal = null;
+      state.timer = {
+        presetId: '__demo1m',
+        status: 'running',
+        phase: 'focus',
+        currentCycle: 1,
+        totalSec: 60,
+        remainingSec: 60,
+        overtimeSec: 0
+      };
+      activeScenario = 'running';
+      showToast('1m timer started in Emerald — watch smooth color transition!', [], 2600);
+      render();
+    }
+
+    function demoTimerPhase(remRatio) {
+      state.view = 'main';
+      state.modal = null;
+      const is1m = state.timer && state.timer.presetId === '__demo1m';
+      const total = is1m ? 60 : 15 * 60;
+      state.timer = {
+        presetId: is1m ? '__demo1m' : 'sprint15',
+        status: 'running',
+        phase: 'focus',
+        currentCycle: 1,
+        totalSec: total,
+        remainingSec: Math.max(2, Math.round(total * remRatio)),
+        overtimeSec: 0
+      };
+      activeScenario = 'running';
+      render();
+    }
+
+    // ---- Weather & Layout Helpers ----
+    function setClockLayout(mode) {
+      state.clockLayout = mode;
+      state.view = 'main';
+      showToast(mode === 'grid' ? 'Clocks: 3-Col Grid (~260 px)' : 'Clocks: 3-Row Strip (~274 px)', [], 2000);
+      render();
+    }
+
+    function formatTemp(tempC, withUnit = false) {
+      const val = state.tempUnit === 'F' ? Math.round(tempC * 9 / 5 + 32) : Math.round(tempC);
+      return withUnit ? `${val}°${state.tempUnit}` : `${val}°`;
+    }
+
+    function getWeatherGlyph(cond, isDay) {
+      if (cond === 'clear') return { svg: isDay ? SVG.sun : SVG.moon, color: isDay ? 'var(--w-warn)' : 'var(--w-night)' };
+      if (cond === 'partly') return { svg: isDay ? SVG.partly : SVG.moon, color: isDay ? 'var(--w-warn)' : 'var(--w-night)' };
+      if (cond === 'rain') return { svg: SVG.rain, color: 'var(--w-accent)' };
+      if (cond === 'snow') return { svg: SVG.snow, color: 'var(--w-accent)' };
+      if (cond === 'storm') return { svg: SVG.storm, color: 'var(--w-warn)' };
+      if (cond === 'fog') return { svg: SVG.fog, color: 'var(--w-muted)' };
+      return { svg: SVG.cloud, color: 'var(--w-muted)' };
+    }
+
+    function toggleTempUnit(evt) {
+      if (evt) evt.stopPropagation();
+      state.tempUnit = state.tempUnit === 'C' ? 'F' : 'C';
+      showToast(`Temperature unit: °${state.tempUnit}`, [], 1800);
+      render();
+    }
+
+    function refreshWeatherDemo() {
+      showToast('Weather synced via Open-Meteo (zero API key)', [], 2200);
+    }
+
+    // ---- Time Zone Helpers ----
+    function getZoneParts(iana, dateObj) {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-GB', {
+          timeZone: iana,
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+          hour12: false
+        });
+        const parts = {};
+        for (const p of fmt.formatToParts(dateObj)) parts[p.type] = p.value;
+        let hour = parseInt(parts.hour, 10);
+        if (hour === 24) hour = 0;
+        const minute = parseInt(parts.minute, 10);
+        const second = parseInt(parts.second, 10);
+        return {
+          hour, minute, second,
+          weekday: parts.weekday,
+          day: parseInt(parts.day, 10),
+          month: parts.month,
+          year: parseInt(parts.year, 10),
+          dateKey: `${parts.year}-${parts.month}-${parts.day}`
+        };
+      } catch {
+        return { hour: 12, minute: 0, second: 0, weekday: 'Tue', day: 29, month: 'Dec', year: 2026, dateKey: '2026-Dec-29' };
+      }
+    }
+
+    function getOffsetMinutes(iana, dateObj) {
+      const p = getZoneParts(iana, dateObj);
+      const monthIdx = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(p.month);
+      const asUtc = Date.UTC(p.year, Math.max(0, monthIdx), p.day, p.hour, p.minute, 0);
+      const realUtc = Date.UTC(dateObj.getUTCFullYear(), dateObj.getUTCMonth(), dateObj.getUTCDate(), dateObj.getUTCHours(), dateObj.getUTCMinutes(), 0);
+      return Math.round((asUtc - realUtc) / 60000);
+    }
+
+    function formatClock(parts, use24h, showSeconds) {
+      const mm = String(parts.minute).padStart(2, '0');
+      const ss = String(parts.second).padStart(2, '0');
+      if (use24h) {
+        const hh = String(parts.hour).padStart(2, '0');
+        return showSeconds ? `${hh}:${mm}:${ss}` : `${hh}:${mm}`;
+      }
+      const suffix = parts.hour >= 12 ? 'PM' : 'AM';
+      const h12 = parts.hour % 12 === 0 ? 12 : parts.hour % 12;
+      return showSeconds ? `${h12}:${mm}:${ss} ${suffix}` : `${h12}:${mm} ${suffix}`;
+    }
+
+    function formatOffsetDelta(zoneIana, homeIana, dateObj) {
+      if (zoneIana === homeIana) return { label: 'Local', dayTag: '' };
+      const zOff = getOffsetMinutes(zoneIana, dateObj);
+      const hOff = getOffsetMinutes(homeIana, dateObj);
+      const diffMins = zOff - hOff;
+      const sign = diffMins >= 0 ? '+' : '−';
+      const absM = Math.abs(diffMins);
+      const hrs = Math.floor(absM / 60);
+      const rem = absM % 60;
+      const label = rem === 0 ? `${sign}${hrs}h` : `${sign}${hrs}h${rem}m`;
+
+      const zp = getZoneParts(zoneIana, dateObj);
+      const hp = getZoneParts(homeIana, dateObj);
+      let dayTag = '';
+      if (zp.dateKey !== hp.dateKey) {
+        dayTag = diffMins > 0 ? '+1d' : '−1d';
+      }
+      return { label, dayTag };
+    }
+
+    function formatTimer(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      if (hrs > 0) return `${hrs}:${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function getActivePreset() {
+      if (state.timer.presetId === '__demo1m') {
+        return { id: '__demo1m', name: '1m Quick', durationSec: 60, breakSec: 0, cycles: 1, sound: 'Chime', color: '#34d399' };
+      }
+      return state.presets.find(p => p.id === state.timer.presetId) || state.presets[0] || {
+        id: 'custom', name: '15m Sprint', durationSec: 900, breakSec: 0, cycles: 1, sound: 'Chime', color: '#60cdff'
+      };
+    }
+
+    function getHomeZone() {
+      return state.zones.find(z => z.isHome) || state.zones[0];
+    }
+
+    // ---- Timer Control ----
+    function startTickLoop() {
+      if (tickInterval) clearInterval(tickInterval);
+      tickInterval = setInterval(() => {
+        if (state.timer.status === 'running') {
+          if (state.timer.remainingSec > 1) {
+            state.timer.remainingSec -= 1;
+          } else {
+            state.timer.remainingSec = 0;
+            onTimerComplete();
+          }
+        } else if (state.timer.status === 'done' && state.overtimeEnabled) {
+          state.timer.overtimeSec += 1;
+        }
+        renderLiveClockAndTimer();
+      }, 1000);
+    }
+
+    function onTimerComplete() {
+      const preset = getActivePreset();
+      state.timer.status = 'done';
+      state.timer.overtimeSec = 0;
+      playWebChime(preset.sound);
+      render();
+      showToast(`${preset.name} complete!`, [
+        { label: '+5m', primary: false, onClick: 'extendTimer(300)' },
+        { label: 'Restart', primary: true, onClick: 'restartTimer()' }
+      ], 9000);
+    }
+
+    function playWebChime(sound) {
+      if (sound === 'Off' || state.soundMode === 'Off') return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const freqs = sound === 'Bell' ? [659.25, 880] : sound === 'Pulse' ? [523.25, 523.25] : [587.33, 880];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          const t0 = ctx.currentTime + idx * 0.16;
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.45);
+        });
+      } catch {}
+    }
+
+    function toggleStartPause() {
+      const t = state.timer;
+      if (t.status === 'running') {
+        t.status = 'paused';
+      } else if (t.status === 'done') {
+        restartTimer();
+        return;
+      } else {
+        if (t.remainingSec <= 0) t.remainingSec = t.totalSec;
+        t.status = 'running';
+      }
+      render();
+    }
+
+    function restartTimer() {
+      const p = getActivePreset();
+      state.timer = {
+        presetId: p.id,
+        status: 'running',
+        phase: 'focus',
+        currentCycle: 1,
+        totalSec: p.durationSec,
+        remainingSec: p.durationSec,
+        overtimeSec: 0
+      };
+      hideToast();
+      render();
+    }
+
+    function resetTimer() {
+      const p = getActivePreset();
+      state.timer = {
+        presetId: p.id,
+        status: 'idle',
+        phase: 'focus',
+        currentCycle: 1,
+        totalSec: p.durationSec,
+        remainingSec: p.durationSec,
+        overtimeSec: 0
+      };
+      hideToast();
+      render();
+    }
+
+    function extendTimer(addSec) {
+      if (state.timer.status === 'done') {
+        state.timer.status = 'running';
+        state.timer.remainingSec = addSec;
+        state.timer.totalSec = addSec;
+        state.timer.overtimeSec = 0;
+        hideToast();
+      } else {
+        state.timer.remainingSec += addSec;
+        state.timer.totalSec += addSec;
+      }
+      showToast(`Added +${Math.round(addSec / 60)}m to timer`, [], 2200);
+      render();
+    }
+
+    function quickStartPreset(presetId) {
+      const p = state.presets.find(x => x.id === presetId);
+      if (!p) return;
+      state.view = 'main';
+      state.modal = null;
+      state.timer = {
+        presetId: p.id,
+        status: state.autoStartPreset ? 'running' : 'idle',
+        phase: 'focus',
+        currentCycle: 1,
+        totalSec: p.durationSec,
+        remainingSec: p.durationSec,
+        overtimeSec: 0
+      };
+      showToast(state.autoStartPreset ? `Started ${p.name}` : `Loaded ${p.name}`, [], 2100);
+      render();
+    }
+
+    function demoFinalSeconds() {
+      state.view = 'main';
+      state.modal = null;
+      state.timer = {
+        presetId: 'sprint15',
+        status: 'running',
+        phase: 'focus',
+        currentCycle: 1,
+        totalSec: 15 * 60,
+        remainingSec: 5,
+        overtimeSec: 0
+      };
+      showToast('Demo: 5 seconds left — watch completion!', [], 2400);
+      render();
+    }
+
+    function deletePreset(presetId, evt) {
+      if (evt) evt.stopPropagation();
+      if (state.presets.length <= 1) {
+        showToast('Keep at least 1 timer preset', [], 2300);
+        return;
+      }
+      const idx = state.presets.findIndex(p => p.id === presetId);
+      if (idx < 0) return;
+      const [removed] = state.presets.splice(idx, 1);
+      state.undoPayload = { type: 'preset', item: removed, index: idx };
+      if (state.timer.presetId === presetId) {
+        const next = state.presets[0];
+        state.timer = {
+          presetId: next.id,
+          status: 'idle',
+          phase: 'focus',
+          currentCycle: 1,
+          totalSec: next.durationSec,
+          remainingSec: next.durationSec,
+          overtimeSec: 0
+        };
+      }
+      render();
+      showToast(`Deleted "${removed.name}"`, [{ label: 'Undo', primary: true, onClick: 'undoLastAction()' }], 4500);
+    }
+
+    function undoLastAction() {
+      if (!state.undoPayload) return;
+      if (state.undoPayload.type === 'preset') {
+        state.presets.splice(state.undoPayload.index, 0, state.undoPayload.item);
+      }
+      state.undoPayload = null;
+      hideToast();
+      render();
+    }
+
+    function onHeaderPillClick() {
+      if (state.timer.status === 'done') {
+        resetTimer();
+      } else {
+        toggleStartPause();
+      }
+    }
+
+    // ---- Zero-Shift Floating Modals ----
+    function openZoneModal(slotIndex) {
+      const z = state.zones[slotIndex];
+      state.zoneSearch = '';
+      state.zoneDraft = { ...z, weather: z.weather ? { ...z.weather } : null };
+      state.modal = { type: 'zone', slotIndex };
+      render();
+    }
+
+    function selectCatalogZone(iana) {
+      const item = TIMEZONE_CATALOG.find(c => c.iana === iana);
+      if (!item || !state.zoneDraft) return;
+      state.zoneDraft.iana = item.iana;
+      state.zoneDraft.winId = item.winId;
+      state.zoneDraft.alias = item.city;
+      state.zoneDraft.code = item.code;
+      state.zoneDraft.lat = item.lat;
+      state.zoneDraft.lon = item.lon;
+      state.zoneDraft.weather = item.weather ? { ...item.weather } : null;
+      renderModal();
+    }
+
+    function saveZoneModal() {
+      if (!state.modal || state.modal.type !== 'zone' || !state.zoneDraft) return;
+      const idx = state.modal.slotIndex;
+      const alias = (state.zoneDraft.alias || 'Zone').trim().slice(0, 12);
+      const code = (state.zoneDraft.code || alias.slice(0, 3)).toUpperCase().slice(0, 4);
+      if (state.zoneDraft.isHome) {
+        state.zones.forEach(z => z.isHome = false);
+      }
+      state.zones[idx] = { ...state.zoneDraft, alias, code };
+      if (!state.zones.some(z => z.isHome)) state.zones[0].isHome = true;
+      state.modal = null;
+      showToast(`Slot ${idx + 1} set to ${alias}`, [], 2200);
+      render();
+    }
+
+    function openPresetModal(editId) {
+      if (editId) {
+        const p = state.presets.find(x => x.id === editId);
+        state.presetDraft = {
+          id: p.id,
+          name: p.name,
+          mins: Math.floor(p.durationSec / 60),
+          secs: p.durationSec % 60,
+          pomodoro: p.breakSec > 0,
+          breakMins: p.breakSec > 0 ? Math.round(p.breakSec / 60) : 5,
+          cycles: p.cycles > 1 ? p.cycles : 4,
+          sound: p.sound || 'Chime',
+          color: p.color || '#60cdff'
+        };
+      } else {
+        state.presetDraft = {
+          id: null,
+          name: '15m Sprint',
+          mins: 15,
+          secs: 0,
+          pomodoro: false,
+          breakMins: 5,
+          cycles: 4,
+          sound: 'Chime',
+          color: '#60cdff'
+        };
+      }
+      state.modal = { type: 'preset', editId: editId || null };
+      render();
+    }
+
+    function applyQuickMinutes(m) {
+      if (!state.presetDraft) return;
+      state.presetDraft.mins = m;
+      state.presetDraft.secs = 0;
+      if (!state.presetDraft.id && (/^\d+m /.test(state.presetDraft.name) || !state.presetDraft.name.trim())) {
+        const tag = m <= 5 ? 'Break' : m <= 15 ? 'Sprint' : m <= 30 ? 'Focus' : 'Deep';
+        state.presetDraft.name = `${m}m ${tag}`;
+      }
+      renderModal();
+    }
+
+    function savePresetModal(andStart) {
+      if (!state.presetDraft) return;
+      const d = state.presetDraft;
+      const totalSec = Math.max(10, (parseInt(d.mins, 10) || 0) * 60 + (parseInt(d.secs, 10) || 0));
+      const cleanName = (d.name || `${Math.max(1, Math.round(totalSec / 60))}m Timer`).trim().slice(0, 20);
+      const record = {
+        id: d.id || ('preset-' + Date.now()),
+        name: cleanName,
+        durationSec: totalSec,
+        breakSec: d.pomodoro ? Math.max(60, (parseInt(d.breakMins, 10) || 5) * 60) : 0,
+        cycles: d.pomodoro ? Math.max(2, Math.min(8, parseInt(d.cycles, 10) || 4)) : 1,
+        sound: d.sound || 'Chime',
+        color: d.color || '#60cdff'
+      };
+      const existingIdx = state.presets.findIndex(p => p.id === record.id);
+      if (existingIdx >= 0) {
+        state.presets[existingIdx] = record;
+      } else {
+        state.presets.push(record);
+      }
+      state.modal = null;
+      if (andStart) {
+        quickStartPreset(record.id);
+      } else {
+        showToast(`Saved preset "${record.name}"`, [], 2200);
+        render();
+      }
+    }
+
+    function openColorModal(target, id) {
+      state.modal = { type: 'color', target, id };
+      render();
+    }
+
+    function pickColorSwatch(hex) {
+      if (!state.modal || state.modal.type !== 'color') return;
+      if (state.modal.target === 'zone') {
+        const z = state.zones.find(x => x.id === state.modal.id);
+        if (z) z.color = hex;
+      } else if (state.modal.target === 'preset') {
+        const p = state.presets.find(x => x.id === state.modal.id);
+        if (p) p.color = hex;
+      }
+      state.modal = null;
+      render();
+    }
+
+    function closeModal() {
+      state.modal = null;
+      render();
+    }
+
+    // ---- Window Controls ----
+    function setWidgetTheme(theme) { state.widgetTheme = theme; render(); }
+    function setThemePref(pref) {
+      state.themePref = pref;
+      if (pref === 'Dark') state.widgetTheme = 'dark';
+      if (pref === 'Light') state.widgetTheme = 'light';
+      render();
+    }
+
+    function toggleSettings() {
+      if (state.view === 'main') {
+        const cardEl = document.getElementById('win-main');
+        if (cardEl && !state.cardHeight) {
+          state.lockedCardHeight = Math.round(cardEl.getBoundingClientRect().height);
+        }
+        state.view = 'settings';
+      } else {
+        state.view = 'main';
+      }
+      state.modal = null;
+      render();
+    }
+
+    function togglePin() {
+      state.pinnedTop = !state.pinnedTop;
+      showToast(state.pinnedTop ? 'Always on Top: ON' : 'Always on Top: OFF', [], 1800);
+      render();
+    }
+
+    function toggleTrayMenu() {
+      state.trayMenuOpen = !state.trayMenuOpen;
+      renderTray();
+    }
+
+    function adjustScale(delta) { state.scale = Math.max(85, Math.min(160, state.scale + delta)); render(); }
+    function setScale(val) { state.scale = val; render(); }
+    function setCardPreset(w, h) { state.cardWidth = w; state.cardHeight = h; render(); }
+    function resetCardHeight() { state.cardHeight = null; showToast('Height reset to Auto-fit', [], 2000); render(); }
+    function resetPositionAndSize() {
+      state.cardWidth = 380;
+      state.cardHeight = null;
+      showToast('Position & size reset (380 × Auto)', [], 2200);
+      render();
+    }
+
+    // ---- Scenarios ----
+    function applyScenario(name) {
+      activeScenario = name;
+      state.trayMenuOpen = false;
+      state.modal = null;
+      hideToast();
+
+      if (name === 'compact') {
+        state.view = 'main';
+        state.clockLayout = 'grid';
+        resetTimer();
+      } else if (name === 'running') {
+        state.view = 'main';
+        state.timer = {
+          presetId: 'sprint15',
+          status: 'running',
+          phase: 'focus',
+          currentCycle: 1,
+          totalSec: 15 * 60,
+          remainingSec: 14 * 60 + 32,
+          overtimeSec: 0
+        };
+      } else if (name === 'rows') {
+        state.view = 'main';
+        state.clockLayout = 'rows';
+      } else if (name === 'new-preset') {
+        state.view = 'main';
+        openPresetModal(null);
+        return;
+      } else if (name === 'pick-zone') {
+        state.view = 'main';
+        openZoneModal(1);
+        return;
+      } else if (name === 'complete') {
+        state.view = 'main';
+        state.timer = {
+          presetId: 'sprint15',
+          status: 'done',
+          phase: 'focus',
+          currentCycle: 1,
+          totalSec: 15 * 60,
+          remainingSec: 0,
+          overtimeSec: 14
+        };
+        render();
+        showToast('15m Sprint complete!', [
+          { label: '+5m', primary: false, onClick: 'extendTimer(300)' },
+          { label: 'Restart', primary: true, onClick: 'restartTimer()' }
+        ], 9000);
+        return;
+      } else if (name === 'settings') {
+        if (state.view === 'main') {
+          const cardEl = document.getElementById('win-main');
+          if (cardEl && !state.cardHeight) {
+            state.lockedCardHeight = Math.round(cardEl.getBoundingClientRect().height);
+          }
+        }
+        state.view = 'settings';
+      }
+      render();
+    }
+
+    function resetDemo() {
+      initState();
+      activeScenario = 'compact';
+      hideToast();
+      render();
+    }
+
+    // ---- Toast ----
+    function showToast(msg, actions = [], durationMs = 2300) {
+      const overlay = document.getElementById('toast-overlay');
+      const msgEl = document.getElementById('toast-msg');
+      const actEl = document.getElementById('toast-actions');
+      if (!overlay || !msgEl || !actEl) return;
+      msgEl.textContent = msg;
+      actEl.innerHTML = actions.map(a => `
+        <button onclick="${a.onClick}" class="px-2 py-0.5 rounded-md font-semibold text-xs cursor-pointer"
+          style="${a.primary ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'background:var(--w-control);color:#eef1f7;border:1px solid var(--w-section-border);'}">
+          ${a.label}
+        </button>
+      `).join('');
+      overlay.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => hideToast(), durationMs);
+    }
+
+    function hideToast() {
+      const overlay = document.getElementById('toast-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    }
+
+    // ---- Interactive Drag Resizing ----
+    let resizeOp = null;
+    function startResize(e, dir) {
+      e.preventDefault();
+      const card = document.getElementById('win-main');
+      resizeOp = {
+        dir,
+        startX: e.clientX,
+        startY: e.clientY,
+        startW: state.cardWidth,
+        startH: state.cardHeight || Math.round(card.getBoundingClientRect().height)
+      };
+      card.classList.add('is-resizing');
+      window.addEventListener('pointermove', onResizeMove);
+      window.addEventListener('pointerup', onResizeEnd);
+    }
+    function onResizeMove(e) {
+      if (!resizeOp) return;
+      const dx = e.clientX - resizeOp.startX;
+      const dy = e.clientY - resizeOp.startY;
+      if (resizeOp.dir === 'e') {
+        state.cardWidth = Math.max(340, Math.min(620, Math.round(resizeOp.startW + dx)));
+      } else if (resizeOp.dir === 'w') {
+        state.cardWidth = Math.max(340, Math.min(620, Math.round(resizeOp.startW - dx)));
+      } else if (resizeOp.dir === 's') {
+        state.cardHeight = Math.max(230, Math.min(520, Math.round(resizeOp.startH + dy)));
+      } else if (resizeOp.dir === 'se') {
+        state.cardWidth = Math.max(340, Math.min(620, Math.round(resizeOp.startW + dx)));
+        state.cardHeight = Math.max(230, Math.min(520, Math.round(resizeOp.startH + dy)));
+      }
+      applyGeometry();
+    }
+    function onResizeEnd() {
+      const card = document.getElementById('win-main');
+      if (card) card.classList.remove('is-resizing');
+      resizeOp = null;
+      window.removeEventListener('pointermove', onResizeMove);
+      window.removeEventListener('pointerup', onResizeEnd);
+    }
+
+    function applyGeometry() {
+      const shell = document.getElementById('win-shell');
+      const mainCard = document.getElementById('win-main');
+      shell.setAttribute('data-widget-theme', state.widgetTheme);
+      mainCard.style.width = `${state.cardWidth}px`;
+      if (state.view === 'settings') {
+        const lockedH = state.cardHeight || state.lockedCardHeight || 266;
+        mainCard.style.height = `${lockedH}px`;
+        mainCard.style.overflow = 'hidden';
+      } else {
+        mainCard.style.height = state.cardHeight ? `${state.cardHeight}px` : 'auto';
+        mainCard.style.overflow = '';
+      }
+      const readout = document.getElementById('size-readout');
+      if (readout) {
+        readout.textContent = `${state.cardWidth} × ${state.cardHeight ? state.cardHeight + 'px' : 'Auto'}`;
+      }
+    }
+
+    // ---- Render Functions ----
+    function render() {
+      ['grid', 'rows'].forEach(l => {
+        const b = document.getElementById(`layout-${l}`);
+        if (!b) return;
+        const active = state.clockLayout === l;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+
+      ['dark', 'light'].forEach(t => {
+        const b = document.getElementById(`theme-${t}`);
+        if (!b) return;
+        const active = state.widgetTheme === t;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+
+      document.querySelectorAll('.scenario-btn').forEach(btn => {
+        const active = btn.dataset.scenario === activeScenario;
+        btn.style.background = active ? 'var(--primary)' : 'var(--card)';
+        btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+
+      renderHeader();
+      renderBody();
+      applyGeometry();
+      if (state.view === 'main' && !state.cardHeight) {
+        const cardEl = document.getElementById('win-main');
+        if (cardEl) {
+          const h = Math.round(cardEl.getBoundingClientRect().height);
+          if (h > 200) state.lockedCardHeight = h;
+        }
+      }
+      renderModal();
+      renderTray();
+      renderCallouts();
+    }
+
+    function renderHeader() {
+      const dot = document.getElementById('hdr-dot');
+      const pill = document.getElementById('hdr-timer-pill');
+      const actions = document.getElementById('header-actions');
+      const t = state.timer;
+      const preset = getActivePreset();
+      const vc = getTimerVisualColor(t);
+
+      dot.style.background = t.status === 'idle' ? 'var(--w-success)' : vc.stroke;
+
+      if (t.status !== 'idle') {
+        pill.classList.remove('hidden');
+        const shortName = preset.name.replace(/^\d+m\s*/i, '') || preset.name;
+        pill.style.background = vc.bg;
+        pill.style.color = vc.stroke;
+        pill.style.border = `1px solid ${vc.stroke}`;
+        if (t.status === 'done') {
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full alert-pulse" style="background:${vc.stroke};"></span><span>Done · ${shortName}</span>`;
+        } else if (t.status === 'paused') {
+          pill.innerHTML = `<span>⏸ ${formatTimer(t.remainingSec)}</span>`;
+        } else {
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full alert-pulse" style="background:${vc.stroke};"></span><span>${formatTimer(t.remainingSec)} · ${shortName}</span>`;
+        }
+      } else {
+        pill.classList.add('hidden');
+      }
+
+      const btnStyle = (active) => active
+        ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);'
+        : 'background:transparent;color:var(--w-muted);border:1px solid transparent;';
+
+      /* 3 AudioRoute-parity 32x32 header buttons: Pin, Settings Gear, Hide to Tray */
+      actions.innerHTML = `
+        <button onclick="togglePin()" title="Always on Top" class="btn-semantic w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer" style="${btnStyle(state.pinnedTop)}">${SVG.pin}</button>
+        <button onclick="toggleSettings()" title="Settings" class="btn-semantic w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer" style="${btnStyle(state.view === 'settings')}">${SVG.gear}</button>
+        <button onclick="showToast('Hidden to tray (Ctrl+Alt+T restores)', [], 2200)" title="Hide to System Tray (Ctrl+Alt+T)" class="btn-semantic w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer" style="${btnStyle(false)}">${SVG.min}</button>
+      `;
+    }
+
+    function renderBody() {
+      const body = document.getElementById('widget-body');
+      if (state.view === 'settings') {
+        body.className = 'flex-1 min-h-0 flex flex-col overflow-hidden';
+        body.innerHTML = renderSettingsHtml();
+        return;
+      }
+      body.className = 'widget-scroll flex-1 min-h-0 overflow-y-auto flex flex-col justify-between gap-2 pr-0.5';
+
+      const now = new Date();
+      const home = getHomeZone();
+      const t = state.timer;
+      const preset = getActivePreset();
+      const vc = getTimerVisualColor(t);
+      const remRatio = t.totalSec > 0 ? Math.max(0, Math.min(1, t.remainingSec / t.totalSec)) : 0;
+      const ringR = 41;
+      const ringC = 2 * Math.PI * ringR;
+      const ringFill = t.status === 'done' ? 1 : (t.status === 'idle' ? 1 : remRatio);
+      const ringOffset = ringC * (1 - ringFill);
+
+      let zonesContainerHtml = '';
+      if (state.clockLayout === 'rows') {
+        const rowsHtml = state.zones.map((z, idx) => {
+          const parts = getZoneParts(z.iana, now);
+          const isDay = parts.hour >= 6 && parts.hour < 18;
+          const delta = formatOffsetDelta(z.iana, home.iana, now);
+          const tooltip = state.showWeather && z.weather
+            ? `${z.alias} · ${formatTemp(z.weather.tempC, true)} (Feels ${formatTemp(z.weather.feelsC, true)}) · ${z.weather.label} · H ${formatTemp(z.weather.hiC)} / L ${formatTemp(z.weather.loC)} · Click to change`
+            : `${z.alias} (${z.iana}) — Click to change city`;
+
+          let weatherPill = `<span style="color:${isDay ? 'var(--w-warn)' : 'var(--w-night)'};">${isDay ? SVG.sun : SVG.moon}</span>`;
+          if (state.showWeather && z.weather) {
+            const g = getWeatherGlyph(z.weather.cond, isDay);
+            weatherPill = `
+              <span onclick="toggleTempUnit(event)" title="Click to toggle °C / °F"
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md tabular-nums cursor-pointer shrink-0"
+                style="background:var(--w-section);color:var(--w-text);font-size:11px;">
+                <span style="color:${g.color};">${g.svg}</span>
+                <span class="font-semibold">${formatTemp(z.weather.tempC, false)}</span>
+                <span class="hidden sm:inline" style="color:var(--w-muted);font-size:10.5px;">${z.weather.label}</span>
+              </span>`;
+          }
+
+          return `
+            <div onclick="openZoneModal(${idx})" title="${tooltip}"
+              class="btn-semantic rounded-[9px] px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer"
+              style="background:var(--w-control);border:1px solid ${z.isHome ? 'var(--w-accent)' : 'var(--w-control-border)'};">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${z.color};"></span>
+                <span class="text-xs font-semibold truncate" style="color:var(--w-text);">${z.alias}</span>
+                <span class="text-xs shrink-0" style="font-size:10.5px;color:var(--w-muted);">${delta.label} · ${parts.weekday} ${parts.day}</span>
+                ${delta.dayTag ? `<span class="px-1 rounded font-semibold shrink-0" style="background:var(--w-accent-bg);color:var(--w-accent);font-size:10px;">${delta.dayTag}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${weatherPill}
+                <span id="tz-time-${idx}" class="font-semibold tabular-nums tracking-tight"
+                  style="font-size:${state.showSeconds || !state.use24h ? '13.5px' : '15.5px'};color:var(--w-text);">
+                  ${formatClock(parts, state.use24h, state.showSeconds)}
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+        zonesContainerHtml = `<div class="space-y-1.5">${rowsHtml}</div>`;
+      } else {
+        const tilesHtml = state.zones.map((z, idx) => {
+          const parts = getZoneParts(z.iana, now);
+          const isDay = parts.hour >= 6 && parts.hour < 18;
+          const delta = formatOffsetDelta(z.iana, home.iana, now);
+
+          let footerLeftHtml = `<span class="inline-flex items-center gap-1" style="color:${isDay ? 'var(--w-warn)' : 'var(--w-night)'};">${isDay ? SVG.sun : SVG.moon}<span style="font-size:10.5px;color:var(--w-muted);">${isDay ? 'Day' : 'Night'}</span></span>`;
+          let tooltip = `${z.alias} (${z.iana}) — Click to change city`;
+
+          if (state.showWeather && z.weather) {
+            const g = getWeatherGlyph(z.weather.cond, isDay);
+            footerLeftHtml = `
+              <span onclick="toggleTempUnit(event)" title="Click to toggle °C / °F"
+                class="inline-flex items-center gap-0.5 tabular-nums font-semibold shrink-0 cursor-pointer"
+                style="font-size:11px;color:var(--w-text);">
+                <span style="color:${g.color};">${g.svg}</span>
+                <span>${formatTemp(z.weather.tempC, false)}</span>
+              </span>`;
+            tooltip = `${z.alias} · ${formatTemp(z.weather.tempC, true)} (Feels ${formatTemp(z.weather.feelsC, true)}) · ${z.weather.label} · H ${formatTemp(z.weather.hiC)} / L ${formatTemp(z.weather.loC)} · Click to change`;
+          }
+
+          const footerRightHtml = delta.dayTag
+            ? `<span class="px-1 rounded font-semibold shrink-0" style="background:var(--w-accent-bg);color:var(--w-accent);font-size:10px;">${delta.dayTag}</span>`
+            : `<span class="truncate" style="font-size:10.5px;color:var(--w-muted);">${parts.weekday} ${parts.day}</span>`;
+
+          return `
+            <div onclick="openZoneModal(${idx})" title="${tooltip}"
+              class="btn-semantic text-left rounded-[10px] px-2 py-1.5 flex flex-col justify-between gap-1 cursor-pointer min-w-0"
+              style="background:var(--w-control);border:1px solid ${z.isHome ? 'var(--w-accent)' : 'var(--w-control-border)'};">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${z.color};"></span>
+                  <span class="text-xs font-semibold truncate" style="color:var(--w-text);">${z.alias}</span>
+                </div>
+                <span class="shrink-0 tabular-nums" style="font-size:10px;color:var(--w-muted);">${delta.label}</span>
+              </div>
+              <div id="tz-time-${idx}" class="font-semibold tabular-nums tracking-tight leading-none py-0.5"
+                style="font-size:${state.showSeconds || !state.use24h ? '15px' : '19px'};color:var(--w-text);">
+                ${formatClock(parts, state.use24h, state.showSeconds)}
+              </div>
+              <div class="flex items-center justify-between gap-1">
+                ${footerLeftHtml}
+                ${footerRightHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+        zonesContainerHtml = `<div class="grid grid-cols-3 gap-1.5">${tilesHtml}</div>`;
+      }
+
+      const presetsHtml = state.presets.map(p => {
+        const isActive = p.id === state.timer.presetId;
+        return `
+          <div onclick="quickStartPreset('${p.id}')" title="1-tap to ${state.autoStartPreset ? 'start' : 'load'} ${p.name}"
+            class="group btn-semantic inline-flex items-center gap-1 pl-2 pr-1 py-1 rounded-lg text-xs font-medium cursor-pointer"
+            style="font-size:11.5px;${isActive
+              ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);'
+              : 'background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);'}">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${p.color};"></span>
+            <span>${p.name}</span>
+            <button onclick="deletePreset('${p.id}', event)" title="Remove preset"
+              class="w-3.5 h-3.5 rounded flex items-center justify-center opacity-45 group-hover:opacity-100 cursor-pointer"
+              style="color:inherit;font-size:11px;">×</button>
+          </div>
+        `;
+      }).join('');
+
+      const circleSubLabel = t.status === 'done'
+        ? (state.overtimeEnabled ? `+${formatTimer(t.overtimeSec)}` : 'Done!')
+        : t.status === 'paused'
+          ? 'Paused'
+          : (preset.name.replace(/^\d+m\s*/i, '') || vc.tier);
+
+      const mainCtaStyle = t.status === 'running'
+        ? `background:${vc.bg};color:${vc.stroke};border:1px solid ${vc.stroke};`
+        : 'background:var(--w-accent);color:var(--w-accent-fg);border:1px solid var(--w-accent);';
+      const mainCtaLabel = t.status === 'running'
+        ? `${SVG.pause}<span>Pause</span>`
+        : t.status === 'paused'
+          ? `${SVG.play}<span>Resume</span>`
+          : t.status === 'done'
+            ? `${SVG.reset}<span>Again</span>`
+            : `${SVG.play}<span>Start</span>`;
+
+      body.innerHTML = `
+        <!-- TOP CARD: SPACE-OPTIMIZED 3-ZONE CLOCKS + LIVE WEATHER -->
+        <div class="rounded-[12px] p-1.5" style="background:var(--w-section-sys);border:1px solid var(--w-section-border);">
+          ${zonesContainerHtml}
+        </div>
+
+        <!-- BOTTOM CARD: BIG 96x96 DYNAMIC VISUAL TIMER CIRCLE + RIGHT-HAND CONTROLS & 1-TAP PRESETS -->
+        <div class="rounded-[12px] p-2.5 flex items-center gap-3" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+          <!-- LEFT: PROMINENT 96x96 RADIAL VISUAL TIMER DIAL -->
+          <button id="timer-dial-btn" onclick="toggleStartPause()" title="Click dial to Start / Pause (${vc.tier})"
+            class="relative w-[96px] h-[96px] shrink-0 flex items-center justify-center rounded-full cursor-pointer transition-colors ${vc.pulse ? 'alert-pulse' : ''}"
+            style="background:${vc.bg};">
+            <svg class="w-[96px] h-[96px] -rotate-90" viewBox="0 0 96 96">
+              <circle cx="48" cy="48" r="${ringR}" fill="none" stroke="var(--w-control-border)" stroke-width="6.5" opacity="0.65"/>
+              <circle id="timer-ring-arc" cx="48" cy="48" r="${ringR}" fill="none" stroke="${vc.stroke}" stroke-width="6.5"
+                stroke-linecap="round" stroke-dasharray="${ringC.toFixed(1)}" stroke-dashoffset="${ringOffset.toFixed(1)}"
+                style="transition: stroke-dashoffset 0.35s linear, stroke 0.35s ease;"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center px-2 pointer-events-none">
+              <span id="timer-digits" class="font-bold tabular-nums leading-none tracking-tight"
+                style="font-size:${t.remainingSec >= 3600 ? '15.5px' : '19px'};color:${t.status === 'done' ? vc.stroke : 'var(--w-text)'};">
+                ${formatTimer(t.remainingSec)}
+              </span>
+              <span id="timer-substatus" class="mt-1 font-semibold truncate max-w-[70px]"
+                style="font-size:10px;color:${vc.stroke};">${circleSubLabel}</span>
+            </div>
+          </button>
+
+          <!-- RIGHT: TRANSPORT CONTROLS + 1-TAP PRESETS (ZERO WASTED SPACE) -->
+          <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+            <!-- Transport Bar -->
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1">
+                <button id="timer-cta-btn" onclick="toggleStartPause()" class="btn-semantic inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer" style="${mainCtaStyle}">
+                  ${mainCtaLabel}
+                </button>
+                <button onclick="extendTimer(60)" title="Add +1 minute" class="btn-semantic px-1.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                  style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);">+1m</button>
+                <button onclick="resetTimer()" title="Reset timer" class="btn-semantic w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer"
+                  style="background:var(--w-control);color:var(--w-muted);border:1px solid var(--w-control-border);">${SVG.reset}</button>
+              </div>
+              <button onclick="openPresetModal(null)" title="Create a new timer preset"
+                class="btn-semantic px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer shrink-0"
+                style="background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);">+ New</button>
+            </div>
+
+            <!-- 1-Tap Preset Chips -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-1.5" style="border-top:1px solid var(--w-section-border);">
+              ${presetsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLiveClockAndTimer() {
+      if (state.view !== 'main') return;
+      const now = new Date();
+      state.zones.forEach((z, idx) => {
+        const el = document.getElementById(`tz-time-${idx}`);
+        if (el) el.textContent = formatClock(getZoneParts(z.iana, now), state.use24h, state.showSeconds);
+      });
+      const digits = document.getElementById('timer-digits');
+      const arc = document.getElementById('timer-ring-arc');
+      const dialBtn = document.getElementById('timer-dial-btn');
+      const sub = document.getElementById('timer-substatus');
+      const ctaBtn = document.getElementById('timer-cta-btn');
+      const t = state.timer;
+      const vc = getTimerVisualColor(t);
+      const remRatio = t.totalSec > 0 ? Math.max(0, Math.min(1, t.remainingSec / t.totalSec)) : 0;
+      const ringC = 2 * Math.PI * 41;
+      const ringFill = t.status === 'done' ? 1 : (t.status === 'idle' ? 1 : remRatio);
+
+      if (digits) {
+        digits.textContent = formatTimer(t.remainingSec);
+        digits.style.color = t.status === 'done' ? vc.stroke : 'var(--w-text)';
+      }
+      if (arc) {
+        arc.setAttribute('stroke-dashoffset', (ringC * (1 - ringFill)).toFixed(1));
+        arc.setAttribute('stroke', vc.stroke);
+      }
+      if (dialBtn) {
+        dialBtn.style.background = vc.bg;
+        dialBtn.classList.toggle('alert-pulse', !!vc.pulse);
+      }
+      if (sub) {
+        sub.style.color = vc.stroke;
+        if (t.status === 'done' && state.overtimeEnabled) sub.textContent = `+${formatTimer(t.overtimeSec)}`;
+      }
+      if (ctaBtn && t.status === 'running') {
+        ctaBtn.style.background = vc.bg;
+        ctaBtn.style.color = vc.stroke;
+        ctaBtn.style.borderColor = vc.stroke;
+      }
+      renderHeader();
+      renderTrayStatusOnly();
+    }
+
+    function renderSettingsHtml() {
+      const sw = (on, fn) => `
+        <button onclick="${fn}" class="fluent-switch"
+          style="background:${on ? 'var(--w-accent)' : 'var(--w-switch-off)'};border:1px solid ${on ? 'var(--w-accent)' : 'var(--w-switch-border-off)'};">
+          <span class="fluent-switch-knob" style="left:${on ? '20px' : '2px'};background:${on ? 'var(--w-accent-fg)' : 'var(--w-switch-knob-off)'};"></span>
+        </button>`;
+
+      const zoneRows = state.zones.map((z, idx) => `
+        <div class="flex items-center justify-between gap-2 py-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <button onclick="openColorModal('zone', '${z.id}')" title="Pick dot color" class="w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer"
+              style="background:${z.color};border:1.5px solid var(--w-card-border);"></button>
+            <div class="min-w-0">
+              <div class="text-xs font-medium truncate" style="color:var(--w-text);">Slot ${idx + 1}: ${z.alias} ${z.isHome ? '<span style="color:var(--w-accent);">(Home)</span>' : ''}</div>
+              <div class="text-xs truncate" style="font-size:11px;color:var(--w-muted);">${z.iana}${z.weather ? ` · ${formatTemp(z.weather.tempC, true)} ${z.weather.label}` : ''}</div>
+            </div>
+          </div>
+          <button onclick="openZoneModal(${idx})" class="btn-semantic px-2 py-0.5 rounded-md text-xs font-medium cursor-pointer shrink-0"
+            style="background:var(--w-control);color:var(--w-accent);border:1px solid var(--w-control-border);">Change</button>
+        </div>
+      `).join('');
+
+      const presetRows = state.presets.map(p => `
+        <div class="flex items-center justify-between gap-2 py-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <button onclick="openColorModal('preset', '${p.id}')" title="Pick preset color" class="w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer"
+              style="background:${p.color};border:1.5px solid var(--w-card-border);"></button>
+            <span class="text-xs font-medium truncate" style="color:var(--w-text);">${p.name}</span>
+            <span class="text-xs tabular-nums" style="font-size:11px;color:var(--w-muted);">${formatTimer(p.durationSec)}${p.breakSec ? ` · ${p.cycles}×` : ''}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openPresetModal('${p.id}')" class="btn-semantic px-1.5 py-0.5 rounded text-xs cursor-pointer"
+              style="background:var(--w-control);color:var(--w-muted);border:1px solid var(--w-control-border);">Edit</button>
+            <button onclick="deletePreset('${p.id}', event)" class="btn-semantic px-1.5 py-0.5 rounded text-xs cursor-pointer"
+              style="color:var(--w-error);">×</button>
+          </div>
+        </div>
+      `).join('');
+
+      const layoutBtns = [['grid', '3-Col Grid'], ['rows', '3-Row Strip']].map(([m, lbl]) => `
+        <button onclick="state.clockLayout='${m}';render();" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
+          style="${state.clockLayout === m ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${lbl}</button>
+      `).join('');
+
+      const unitBtns = [['C', '°C Celsius'], ['F', '°F Fahrenheit']].map(([u, lbl]) => `
+        <button onclick="state.tempUnit='${u}';render();" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
+          style="${state.tempUnit === u ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${lbl}</button>
+      `).join('');
+
+      const soundBtns = ['Chime', 'Bell', 'Pulse', 'Off'].map(s => `
+        <button onclick="state.soundMode='${s}';render();" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
+          style="${state.soundMode === s ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${s}</button>
+      `).join('');
+
+      const themeBtns = ['Auto', 'Dark', 'Light'].map(tp => `
+        <button onclick="setThemePref('${tp}')" class="flex-1 py-1 rounded-md text-xs font-medium cursor-pointer"
+          style="${state.themePref === tp ? 'background:var(--w-accent);color:var(--w-accent-fg);' : 'color:var(--w-muted);'}">${tp}</button>
+      `).join('');
+
+      const liveThemeTag = state.themePref === 'Auto'
+        ? (state.widgetTheme === 'dark' ? 'Windows Dark' : 'Windows Light')
+        : state.themePref;
+
+      return `
+        <!-- Sticky Settings Top Bar (Always Visible while Scrolling) -->
+        <div class="flex items-center justify-between pb-1.5 mb-2 shrink-0" style="border-bottom:1px solid var(--w-section-border);">
+          <button onclick="toggleSettings()" class="btn-semantic px-2 py-0.5 rounded-md text-xs font-medium cursor-pointer" style="color:var(--w-accent);">← Back</button>
+          <span class="text-xs font-semibold uppercase tracking-wider" style="color:var(--w-muted);">Settings</span>
+          <span class="text-xs tabular-nums" style="font-size:10.5px;color:var(--w-muted);">Scroll ↕</span>
+        </div>
+
+        <!-- Scrollable Settings Viewport Strictly Locked to Main Card Height (ΔH = 0 px) -->
+        <div class="widget-scroll flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1 pb-1">
+
+          <div class="rounded-[11px] p-2.5 space-y-1.5" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+            <div class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">World Time Zones &amp; Cities (3 Slots)</div>
+            <div class="divide-y" style="border-color:var(--w-section-border);">${zoneRows}</div>
+          </div>
+
+          <div class="rounded-[11px] p-2.5 space-y-1.5" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">Productivity Timer Presets</span>
+              <button onclick="openPresetModal(null)" class="px-2 py-0.5 rounded-md text-xs font-semibold cursor-pointer" style="background:var(--w-accent);color:var(--w-accent-fg);">+ New</button>
+            </div>
+            <div>${presetRows}</div>
+          </div>
+
+          <div class="rounded-[11px] p-2.5 space-y-2" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+            <div class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">Clocks, Weather &amp; Timers</div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs"><span style="color:var(--w-muted);">City Cards Layout</span><span class="text-xs" style="color:var(--w-accent);">${state.clockLayout === 'grid' ? '3-Col Grid' : '3-Row Strip'}</span></div>
+              <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${layoutBtns}</div>
+            </div>
+            <div class="flex items-center justify-between text-xs"><span>Show Weather on Clocks (Open-Meteo)</span>${sw(state.showWeather, 'state.showWeather=!state.showWeather;render();')}</div>
+            <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${unitBtns}</div>
+            <div class="flex items-center justify-between text-xs"><span>24-Hour Clock</span>${sw(state.use24h, 'state.use24h=!state.use24h;render();')}</div>
+            <div class="flex items-center justify-between text-xs"><span>Show Seconds on Clocks</span>${sw(state.showSeconds, 'state.showSeconds=!state.showSeconds;render();')}</div>
+            <div class="flex items-center justify-between text-xs"><span>Auto-Start on Preset Click</span>${sw(state.autoStartPreset, 'state.autoStartPreset=!state.autoStartPreset;render();')}</div>
+            <div class="flex items-center justify-between text-xs"><span>Count Overtime After Done</span>${sw(state.overtimeEnabled, 'state.overtimeEnabled=!state.overtimeEnabled;render();')}</div>
+            <div class="space-y-1 pt-0.5">
+              <div class="flex items-center justify-between text-xs"><span style="color:var(--w-muted);">Completion Sound</span><span class="text-xs" style="color:var(--w-accent);">${state.soundMode}</span></div>
+              <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${soundBtns}</div>
+            </div>
+            <div class="flex items-center justify-between text-xs"><span>Start with Windows</span>${sw(state.startup, 'state.startup=!state.startup;render();')}</div>
+            <div class="flex items-center justify-between text-xs"><span>Global Hotkey (<code>Ctrl+Alt+T</code>)</span>${sw(state.hotkeys, 'state.hotkeys=!state.hotkeys;render();')}</div>
+          </div>
+
+          <div class="rounded-[11px] p-2.5 space-y-2" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">UI Size (This Monitor)</span>
+              <span style="color:var(--w-muted);">Display 1</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button onclick="adjustScale(-5)" class="btn-semantic w-8 h-7 rounded-lg font-bold cursor-pointer" style="background:var(--w-control);border:1px solid var(--w-control-border);">−</button>
+              <button onclick="setScale(100)" title="Click to reset to 100%" class="font-semibold tabular-nums text-xs cursor-pointer" style="color:var(--w-text);">${state.scale}%</button>
+              <button onclick="adjustScale(5)" class="btn-semantic w-8 h-7 rounded-lg font-bold cursor-pointer" style="background:var(--w-control);border:1px solid var(--w-control-border);">+</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              ${[[100,'100% Normal'],[125,'125% Touch'],[145,'145% Large']].map(([v,lbl]) => `
+                <button onclick="setScale(${v})" class="py-1 rounded-md cursor-pointer"
+                  style="${state.scale === v ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);' : 'background:var(--w-control);color:var(--w-muted);border:1px solid var(--w-control-border);'}">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="rounded-[11px] p-2.5 space-y-1.5" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider" style="font-size:10.5px;color:var(--w-muted);">Appearance</span>
+              <span class="text-xs" style="color:var(--w-accent);">${liveThemeTag}</span>
+            </div>
+            <div class="flex p-0.5 rounded-lg" style="background:var(--w-control);border:1px solid var(--w-control-border);">${themeBtns}</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button onclick="resetPositionAndSize()" class="btn-semantic py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+              style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);">Reset Position &amp; Size</button>
+            <button onclick="showToast('Quit App triggered cleanly', [], 2200)" class="btn-semantic py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+              style="background:var(--w-error-bg);color:var(--w-error);border:1px solid var(--w-error);">Quit App</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderModal() {
+      const overlay = document.getElementById('modal-overlay');
+      if (!state.modal) {
+        overlay.classList.add('hidden');
+        overlay.innerHTML = '';
+        return;
+      }
+      overlay.classList.remove('hidden');
+
+      if (state.modal.type === 'zone') {
+        const q = (state.zoneSearch || '').trim().toLowerCase();
+        const now = new Date();
+        const filtered = TIMEZONE_CATALOG.filter(c =>
+          !q || c.city.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.region.toLowerCase().includes(q) || c.iana.toLowerCase().includes(q)
+        );
+        const listHtml = filtered.slice(0, 7).map(c => {
+          const sel = state.zoneDraft.iana === c.iana;
+          const p = getZoneParts(c.iana, now);
+          const tempBit = state.showWeather && c.weather ? `<span style="color:var(--w-muted);margin-right:6px;">${formatTemp(c.weather.tempC, true)}</span>` : '';
+          return `
+            <button onclick="selectCatalogZone('${c.iana}')" class="w-full px-2 py-1 rounded-lg flex items-center justify-between text-xs cursor-pointer text-left"
+              style="${sel ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);' : 'background:var(--w-control);color:var(--w-text);border:1px solid transparent;'}">
+              <span class="truncate"><strong>${c.city}</strong> <span style="color:var(--w-muted);">${c.region}</span></span>
+              <span class="tabular-nums shrink-0 ml-2">${tempBit}${formatClock(p, state.use24h, false)}</span>
+            </button>
+          `;
+        }).join('');
+
+        overlay.innerHTML = `
+          <div class="w-full rounded-[12px] p-3 space-y-2 shadow-2xl pop-up max-h-full flex flex-col"
+            style="background:var(--w-popover);border:1px solid var(--w-card-border);" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold" style="color:var(--w-text);">Pick City &amp; Time Zone · Slot ${state.modal.slotIndex + 1}</span>
+              <button onclick="closeModal()" class="w-6 h-6 rounded-md text-xs cursor-pointer" style="color:var(--w-muted);">✕</button>
+            </div>
+            <input type="text" value="${state.zoneSearch}" placeholder="Search city, country, or IANA…"
+              oninput="state.zoneSearch=this.value;renderModal();"
+              class="w-full px-2.5 py-1.5 rounded-lg text-xs outline-none"
+              style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);" />
+            <div class="widget-scroll overflow-y-auto space-y-1 max-h-[116px] pr-0.5">${listHtml}</div>
+            <div class="grid grid-cols-12 gap-1.5 items-center pt-1" style="border-top:1px solid var(--w-section-border);">
+              <input type="text" maxlength="12" value="${state.zoneDraft.alias}" placeholder="Alias"
+                oninput="state.zoneDraft.alias=this.value;"
+                class="col-span-6 px-2 py-1 rounded-lg text-xs outline-none"
+                style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);" />
+              <label class="col-span-6 flex items-center gap-1.5 text-xs cursor-pointer" style="color:var(--w-muted);">
+                <input type="checkbox" ${state.zoneDraft.isHome ? 'checked' : ''} onchange="state.zoneDraft.isHome=this.checked;" />
+                <span>Home Ref</span>
+              </label>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <div class="flex items-center gap-1">
+                ${FLUENT_SWATCHES.map(sw => `
+                  <button onclick="state.zoneDraft.color='${sw.hex}';renderModal();" title="${sw.name}"
+                    class="w-4 h-4 rounded-full cursor-pointer"
+                    style="background:${sw.hex};outline:${state.zoneDraft.color === sw.hex ? '2px solid var(--w-text)' : 'none'};outline-offset:1px;"></button>
+                `).join('')}
+              </div>
+              <button onclick="saveZoneModal()" class="px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                style="background:var(--w-accent);color:var(--w-accent-fg);">Save</button>
+            </div>
+          </div>
+        `;
+      } else if (state.modal.type === 'preset') {
+        const d = state.presetDraft;
+        const quickMins = [5, 10, 15, 25, 45, 60];
+        overlay.innerHTML = `
+          <div class="w-full rounded-[12px] p-3 space-y-2 shadow-2xl pop-up"
+            style="background:var(--w-popover);border:1px solid var(--w-card-border);" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold" style="color:var(--w-text);">${d.id ? 'Edit Timer Preset' : 'New Timer Preset'}</span>
+              <button onclick="closeModal()" class="w-6 h-6 rounded-md text-xs cursor-pointer" style="color:var(--w-muted);">✕</button>
+            </div>
+            <input type="text" maxlength="20" value="${d.name}" placeholder="Preset name (e.g., 15m Sprint)"
+              oninput="state.presetDraft.name=this.value;"
+              class="w-full px-2.5 py-1.5 rounded-lg text-xs outline-none"
+              style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-accent);" />
+            <div class="flex flex-wrap gap-1">
+              ${quickMins.map(m => `
+                <button onclick="applyQuickMinutes(${m})" class="px-2 py-0.5 rounded-md text-xs font-medium cursor-pointer"
+                  style="${d.mins === m && d.secs === 0 ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);' : 'background:var(--w-control);color:var(--w-muted);border:1px solid var(--w-control-border);'}">${m}m</button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-between px-2 py-1 rounded-lg text-xs" style="background:var(--w-control);border:1px solid var(--w-control-border);">
+                <span style="color:var(--w-muted);">Min</span>
+                <input type="number" min="0" max="180" value="${d.mins}" oninput="state.presetDraft.mins=parseInt(this.value,10)||0;"
+                  class="w-12 text-right bg-transparent outline-none tabular-nums font-semibold" style="color:var(--w-text);" />
+              </label>
+              <label class="flex items-center justify-between px-2 py-1 rounded-lg text-xs" style="background:var(--w-control);border:1px solid var(--w-control-border);">
+                <span style="color:var(--w-muted);">Sec</span>
+                <input type="number" min="0" max="59" value="${d.secs}" oninput="state.presetDraft.secs=parseInt(this.value,10)||0;"
+                  class="w-12 text-right bg-transparent outline-none tabular-nums font-semibold" style="color:var(--w-text);" />
+              </label>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-0.5">
+              <label class="flex items-center gap-1.5 cursor-pointer" style="color:var(--w-text);">
+                <input type="checkbox" ${d.pomodoro ? 'checked' : ''} onchange="state.presetDraft.pomodoro=this.checked;renderModal();" />
+                <span>Pomodoro Break</span>
+              </label>
+              ${d.pomodoro ? `<span class="tabular-nums" style="color:var(--w-accent);">${d.breakMins}m break · ${d.cycles}×</span>` : `<span style="color:var(--w-muted);">Single countdown</span>`}
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1" style="border-top:1px solid var(--w-section-border);">
+              <div class="flex items-center gap-1">
+                ${FLUENT_SWATCHES.map(sw => `
+                  <button onclick="state.presetDraft.color='${sw.hex}';renderModal();" title="${sw.name}"
+                    class="w-4 h-4 rounded-full cursor-pointer"
+                    style="background:${sw.hex};outline:${d.color === sw.hex ? '2px solid var(--w-text)' : 'none'};outline-offset:1px;"></button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="savePresetModal(false)" class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer"
+                  style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);">Save</button>
+                <button onclick="savePresetModal(true)" class="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                  style="background:var(--w-accent);color:var(--w-accent-fg);">Save &amp; Start</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.modal.type === 'color') {
+        overlay.innerHTML = `
+          <div class="rounded-[12px] p-3 space-y-2 shadow-2xl pop-up" style="background:var(--w-popover);border:1px solid var(--w-card-border);" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-xs font-semibold" style="color:var(--w-text);">Choose Accent Dot</span>
+              <button onclick="closeModal()" class="text-xs cursor-pointer" style="color:var(--w-muted);">✕</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              ${FLUENT_SWATCHES.map(sw => `
+                <button onclick="pickColorSwatch('${sw.hex}')" class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs cursor-pointer"
+                  style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${sw.hex};"></span>
+                  <span>${sw.name}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderTrayStatusOnly() {
+      const note = document.getElementById('tray-status-note');
+      const badge = document.getElementById('tray-badge-dot');
+      if (!note || !badge) return;
+      const t = state.timer;
+      const preset = getActivePreset();
+      const vc = getTimerVisualColor(t);
+      if (t.status === 'done') {
+        note.textContent = `Done: ${preset.name}`;
+        badge.classList.remove('hidden');
+        badge.style.background = vc.stroke;
+      } else if (t.status === 'running') {
+        note.textContent = `${formatTimer(t.remainingSec)} · ${preset.name}`;
+        badge.classList.remove('hidden');
+        badge.style.background = vc.stroke;
+      } else if (t.status === 'paused') {
+        note.textContent = `Paused ${formatTimer(t.remainingSec)}`;
+        badge.classList.remove('hidden');
+        badge.style.background = vc.stroke;
+      } else {
+        const now = new Date();
+        note.textContent = state.zones.map(z => {
+          const clk = formatClock(getZoneParts(z.iana, now), state.use24h, false);
+          return state.showWeather && z.weather ? `${z.code} ${clk} (${formatTemp(z.weather.tempC)})` : `${z.code} ${clk}`;
+        }).join(' · ');
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderTray() {
+      renderTrayStatusOnly();
+      const menu = document.getElementById('tray-menu');
+      if (!menu) return;
+      if (!state.trayMenuOpen) {
+        menu.classList.add('hidden');
+        return;
+      }
+      menu.classList.remove('hidden');
+      const now = new Date();
+      const tzLine = state.zones.map(z => `${z.code} ${formatClock(getZoneParts(z.iana, now), state.use24h, false)}`).join(' · ');
+      const t = state.timer;
+      menu.innerHTML = `
+        <button onclick="state.trayMenuOpen=false;renderTray();" class="w-full text-left px-2.5 py-1.5 rounded-lg font-semibold hover:bg-[var(--content)] cursor-pointer">Show / Hide TimePulse (Ctrl+Alt+T)</button>
+        <div class="my-1 border-t border-[var(--border)]"></div>
+        <div class="px-2.5 py-1 text-[var(--muted-foreground)] tabular-nums">${tzLine}</div>
+        <div class="my-1 border-t border-[var(--border)]"></div>
+        ${state.presets.slice(0, 4).map(p => `
+          <button onclick="quickStartPreset('${p.id}');state.trayMenuOpen=false;renderTray();" class="w-full text-left px-2.5 py-1 rounded-lg hover:bg-[var(--content)] flex items-center gap-2 cursor-pointer">
+            <span class="w-2 h-2 rounded-full" style="background:${p.color};"></span>
+            <span>Start ${p.name}</span>
+          </button>
+        `).join('')}
+        ${t.status !== 'idle' ? `<button onclick="toggleStartPause();state.trayMenuOpen=false;renderTray();" class="w-full text-left px-2.5 py-1 rounded-lg hover:bg-[var(--content)] text-[var(--primary)] cursor-pointer">${t.status === 'running' ? 'Pause Active Timer' : 'Resume Active Timer'}</button>` : ''}
+        <div class="my-1 border-t border-[var(--border)]"></div>
+        <button onclick="refreshWeatherDemo();state.trayMenuOpen=false;renderTray();" class="w-full text-left px-2.5 py-1 rounded-lg hover:bg-[var(--content)] cursor-pointer">↻ Refresh Weather Now</button>
+        <button onclick="togglePin();state.trayMenuOpen=false;renderTray();" class="w-full text-left px-2.5 py-1 rounded-lg hover:bg-[var(--content)] cursor-pointer">${state.pinnedTop ? '✓ ' : ''}Always on Top</button>
+        <button onclick="resetPositionAndSize();state.trayMenuOpen=false;renderTray();" class="w-full text-left px-2.5 py-1 rounded-lg hover:bg-[var(--content)] cursor-pointer">Reset Position &amp; Size</button>
+        <div class="my-1 border-t border-[var(--border)]"></div>
+        <button onclick="showToast('Exit TimePulse', [], 2000);state.trayMenuOpen=false;renderTray();" class="w-full text-left px-2.5 py-1 rounded-lg hover:bg-[var(--content)] text-[var(--error)] cursor-pointer">Exit</button>
+      `;
+    }
+
+    function renderCallouts() {
+      const container = document.getElementById('callout-list');
+      if (!container) return;
+      container.innerHTML = CALLOUTS.map(c => `
+        <button onclick="CALLOUTS.find(x=>x.id==='${c.id}').action()"
+          class="w-full text-left rounded-xl p-3 border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[var(--foreground)]">${c.title}</span>
+            <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--primary)] shrink-0" style="font-size:11px;">${c.tag}</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed m-0">${c.desc}</p>
+        </button>
+      `).join('');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.modal) { closeModal(); return; }
+        if (state.view === 'settings') { toggleSettings(); return; }
+      }
+    });
+
+    initState();
+    render();
+    startTickLoop();
+  </script>
+</body>
+</html>

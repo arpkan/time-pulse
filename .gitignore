@@ -1,0 +1,13 @@
+bin/
+obj/
+dist/
+*.exe
+*.pdb
+*.dll
+*.bak*
+settings.json
+weather-cache.json
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini
