@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Specification v1.4</title>
+  <title>TimePulse — Specification v1.5</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -192,14 +192,14 @@
 <body>
   <div class="container">
     <header>
-      <h1>TimePulse — Specification v1.4</h1>
+      <h1>TimePulse — Specification v1.5</h1>
       <div class="badges">
-        <span class="badge success"><strong>Status:</strong> Complete Standalone Specification (v1.4)</span>
+        <span class="badge success"><strong>Status:</strong> Complete Standalone Specification (v1.5)</span>
         <span class="badge accent"><strong>Target:</strong> Windows 11 Native ARM64 &amp; x64</span>
         <span class="badge"><strong>Stack:</strong> C# + WPF (.NET 8)</span>
         <span class="badge"><strong>Design Family:</strong> AudioRoute · CamTune · CalQuick Suite</span>
         <span class="badge"><strong>Updated:</strong> 2026-12-29</span>
-        <a class="nav-link primary" href="./time-pulse-ui-v1.html">Interactive UI Design v1.4 →</a>
+        <a class="nav-link primary" href="./time-pulse-ui-v1.html">Interactive UI Design v1.5 →</a>
       </div>
     </header>
 
@@ -227,7 +227,7 @@
       <ol>
         <li><strong>3 Customizable World Time Zones + Live Weather (Space-Optimized):</strong> Displays any three user-selected cities/time zones with crisp tabular numerals, live per-city weather (day/night vector glyph + clickable <code>°C/°F</code> temperature + feels-like &amp; high/low hover tooltip via zero-API-key <strong>Open-Meteo</strong>), relative hour offsets (<code>Local</code>, <code>+6h</code>, <code>−9h</code>), and <code>+1d</code> / <code>−1d</code> day-crossing badges—selectable between a space-balanced <strong>3-Col Grid</strong> and an expanded-width <strong>3-Row Strip</strong>.</li>
         <li><strong>Prominent <code>96×96 DIP</code> Proportionally Scaled Visual Timer + 1-Tap Presets:</strong> A bold radial countdown circle with digits centered inside smoothly RGB-interpolates its color purely by percentage of total duration remaining (<strong>Emerald 100%–55% → Cyan 38% → Amber 22% → Coral/Red ≤8%</strong>, with no hardcoded 60-second red cutoff so even a <code>1m</code> timer starts fresh in Emerald), paired horizontally beside transport controls (<code>Start/Pause</code>, <code>+1m</code>, <code>↺</code>, <code>+ New</code>) and 1-tap preset chips (e.g., <code>5m Break</code>, <code>15m Sprint</code>, <code>25m Focus</code>, <code>45m Deep</code>).</li>
-        <li><strong>Strict Zero-Shift, Single-Card Simplicity:</strong> No redundant side drawers; clicking <strong>Settings</strong> strictly locks the card to its exact main-card height (<code>DeltaH = 0 px</code>) with a sticky <code>← Back</code> header and slim vertical scrollbar; all popovers (City Picker, Create/Edit Preset, 8-Color Swatch) float inside a click-away scrim (<code>DeltaY = 0 px</code>).</li>
+        <li><strong>Strict Zero-Shift, Single-Card Simplicity:</strong> No redundant side drawers; clicking <strong>Settings</strong> strictly locks the card to its exact main-card height (<code>DeltaH = 0 px</code>) inside a shared outer slim vertical <code>ScrollViewer</code> (matching AudioRoute, CamTune, and CalQuick) while blocking unintended maximize; all popovers (City Picker, Create/Edit Preset, 8-Color Swatch) float inside a scrollable click-away scrim (<code>DeltaY = 0 px</code>).</li>
         <li><strong>100% Suite Visual &amp; Ergonomic Parity:</strong> Identical Windows 11 Fluent Dark/Light palette, <code>Segoe UI Variable Text</code> typography, <code>380 px</code> default width, 3 crisp <code>32×32 DIP</code> AudioRoute-parity header buttons with the smooth 8-tooth rounded Fluent gear, per-monitor remembered scaling (<code>85%–160%</code>), physical-pixel multi-monitor persistence, free 2-axis WPF <code>Thumb</code> resizing, and zero third-party NuGet dependencies.</li>
       </ol>
 
@@ -254,7 +254,7 @@
             </tr>
             <tr>
               <td><strong>Time Zone, Weather &amp; Timer Engine</strong></td>
-              <td>Native .NET 8 <code>TimeZoneInfo</code> (Windows registry zones + automatic DST + built-in <code>TryConvertIanaIdToWindowsId</code>), zero-API-key <strong>Open-Meteo Forecast &amp; Geocoding REST APIs</strong> via <code>HttpClient</code> + <code>System.Text.Json</code> with local <code>weather-cache.json</code> offline fallback, drift-free <code>DateTimeOffset.UtcNow</code> countdown engine, and in-memory PCM chime synthesis via Win32 <code>winmm.dll</code> (<code>PlaySound</code>).</td>
+              <td>Native .NET 8 <code>TimeZoneInfo</code> (Windows registry zones + automatic DST + built-in <code>TryConvertIanaIdToWindowsId</code>), zero-API-key <strong>Open-Meteo Forecast &amp; Geocoding REST APIs</strong> via <code>HttpClient</code> + <code>System.Text.Json</code> with local <code>timepulse-weather-cache.json</code> offline fallback, drift-free <code>DateTimeOffset.UtcNow</code> countdown engine, and memory-safe unmanaged-buffer PCM chime synthesis via Win32 <code>winmm.dll</code> (<code>PlaySound</code>).</td>
             </tr>
           </tbody>
         </table>
@@ -293,7 +293,7 @@
 
       <h3>§2.3 Header Bar, Dynamic-Color Countdown Pill &amp; Floating Toast Overlay</h3>
       <ul>
-        <li><strong>Header Layout (AudioRoute 3-Button Suite Parity):</strong> Left drag region holds a <code>22×20</code> icon host rendering the embedded <code>20×20</code> <code>assets/timepulse.png</code> logo with an overlaid <code>8×8</code> top-right live status dot (<code>1.5 px</code> <code>BrushCardBg</code> cutout ring matching the active urgency color, or <code>BrushSuccess</code> when idle), followed by <code>13 px</code> SemiBold title <code>"TimePulse"</code> (<code>CharacterEllipsis</code>), and—whenever a timer is running, paused, or completed—a compact clickable tabular live pill synced to the visual timer's dynamic color tier (<code>"14:32 · Sprint"</code>, <code>"⏸ 14:32"</code>, or pulsing <code>"Done · Sprint"</code>). Clicking the pill toggles Pause/Resume (or resets when completed).</li>
+        <li><strong>Header Layout (AudioRoute 3-Button Suite Parity):</strong> Left drag region holds a <code>22×20</code> icon host rendering the embedded <code>20×20</code> <code>assets/timepulse.png</code> logo with an overlaid <code>8×8</code> top-right live status dot (<code>1.5 px</code> <code>BrushCardBg</code> cutout ring matching the active urgency color, or <code>BrushSuccess</code> when idle), followed by <code>13 px</code> SemiBold title <code>"TimePulse"</code> (<code>CharacterEllipsis</code>), and—whenever a timer is running, paused, or completed—a compact clickable tabular live stadium pill (<code>Height = 20</code>, <code>CornerRadius = 10</code> so WPF renders crisp flat-edged stadium caps) synced to the visual timer's dynamic color tier (<code>"14:32 · Sprint"</code>, <code>"⏸ 14:32"</code>, or pulsing <code>"Done · Sprint"</code>). Clicking the pill toggles Pause/Resume (or resets when completed).</li>
         <li><strong>3 Crisp Right-Aligned Header Icon Buttons (<code>32×32 DIP</code>, Exact AudioRoute Parity):</strong> <code>CornerRadius = 8</code>, <code>14 px</code> centered icon inside a <code>24×24 Viewbox</code> (<code>StrokeThickness = 1.45</code>):
           <ol>
             <li><strong>Always on Top Toggle:</strong> Pin icon (controls <code>Window.Topmost</code>).</li>
@@ -342,9 +342,9 @@
         </li>
         <li><strong>1-Click Zero-Shift City &amp; Zone Picker Popover (Offline-First + Online Search):</strong> Clicking any city tile/row opens a floating picker overlay inside <code>_mainCard</code>'s scrim layer (<code>DeltaY = 0 px</code>):
           <ul>
-            <li><strong>Offline-First:</strong> Instant search across the built-in 80+ major global cities catalog (already carrying <code>Lat/Lon</code> &amp; IANA/Windows IDs) plus every Windows <code>TimeZoneInfo.GetSystemTimeZones()</code> entry — works 100% without internet.</li>
-            <li><strong>Optional Online Search:</strong> When online and typing a smaller or unlisted city, debounced (<code>300 ms</code>) zero-API-key <strong>Open-Meteo Geocoding API</strong> queries resolve Name + Country + <code>Lat/Lon</code> + IANA Time Zone; once chosen, the city persists locally in <code>settings.json</code>.</li>
-            <li>Editable <strong>Alias</strong> (<code>MaxLength = 12</code>), <strong>Home Reference</strong> checkbox, and inline <strong>8-color Fluent swatch strip</strong>.</li>
+            <li><strong>Offline-First:</strong> Instant search across the built-in 60+ major global cities catalog (already carrying <code>Lat/Lon</code> &amp; IANA/Windows IDs) plus every Windows <code>TimeZoneInfo.GetSystemTimeZones()</code> entry — works 100% without internet.</li>
+            <li><strong>Optional Online Search:</strong> When online and typing a smaller or unlisted city, debounced (<code>300 ms</code>) zero-API-key <strong>Open-Meteo Geocoding API</strong> queries resolve Name + Country + <code>Lat/Lon</code> + IANA Time Zone; once chosen, the city persists locally in <code>timepulse-settings.json</code>.</li>
+            <li>Editable <strong>Alias</strong> (<code>MaxLength = 12</code>) with visible watermark placeholder, <strong>Home Reference</strong> checkbox, and inline <strong>8-color Fluent swatch strip</strong>.</li>
           </ul>
         </li>
       </ul>
@@ -443,7 +443,7 @@
           <ul>
             <li><strong>Top Row (Transport + Creator):</strong> Primary pill button (<code>▶ Start</code> / <code>⏸ Pause</code> / <code>▶ Resume</code> / <code>↺ Again</code>, smoothly tinted to the live interpolated timer color while running), compact <code>+1m</code> quick-extend chip, <code>28×28</code> <code>↺</code> Reset icon button, and right-aligned <code>+ New</code> accent pill.</li>
             <li><strong>Bottom Area (1-Tap Preset Chips):</strong> Separated by a <code>1 px</code> <code>BrushSectionBorder</code> hairline; <code>WrapPanel</code> of saved presets (default shipped: <code>5m Break</code>, <code>15m Sprint</code>, <code>25m Focus</code> [4× Pomodoro with 5m break], <code>45m Deep</code>). Clicking a chip immediately starts that timer (when Auto-Start is ON); right-clicking edits; hover reveals <code>×</code> delete with a <code>4.5 s</code> <strong>Undo</strong> toast.</li>
-            <li><strong>Zero-Shift Floating Create/Edit Timer Preset Popover (<code>+ New</code>):</strong> Opens over the click-away scrim (<code>DeltaH = 0 px</code>, <code>DeltaY = 0 px</code>) with Preset Name (<code>MaxLength = 20</code>), quick-duration chips (<code>5m · 10m · 15m · 25m · 45m · 60m</code>), numeric <code>Min</code> (<code>0–180</code>) &amp; <code>Sec</code> (<code>0–59</code>), optional Pomodoro Break toggle (<code>BreakMin</code> + <code>Cycles</code>), completion sound override (<code>Chime | Bell | Pulse | Off</code>), 8-color dot picker, and <code>Save</code> / <code>Save &amp; Start</code>.</li>
+            <li><strong>Zero-Shift Floating Create/Edit Timer Preset Popover (<code>+ New</code>):</strong> Opens over the click-away scrim inside a slim scrollable modal container (<code>DeltaH = 0 px</code>, <code>DeltaY = 0 px</code>) with Preset Name (<code>MaxLength = 20</code>, visible placeholder), quick-duration chips (<code>1m · 5m · 10m · 15m · 25m · 45m · 60m</code>), numeric <code>Min</code> (<code>0–180</code>) &amp; <code>Sec</code> (<code>0–59</code>), optional Pomodoro Break toggle preserving existing custom break/cycle settings with quick-select chips (<code>5m · 4×</code>, <code>10m · 2×</code>, <code>5m · 2×</code>, <code>10m · 4×</code>), 8-color dot picker, and <code>Save</code> / <code>Save &amp; Start</code>.</li>
           </ul>
         </li>
         <li><strong>Completion Alert Behavior:</strong> Reaching <code>00:00</code> plays the synthesized PCM chime via Win32 <code>PlaySound</code>, flips the dial, header pill, and tray icon to the alert state, shows the non-resizing floating completion toast (<code>+5m</code> / <code>Restart</code>), and optionally advances Pomodoro Break cycles.</li>
@@ -460,8 +460,7 @@
         exact pixel height until returning via <code>← Back</code>, <code>Esc</code>, or hiding to tray.
       </div>
       <ul>
-        <li><strong>Sticky Top Navigation Bar:</strong> Pinned outside the scroll viewport at the top of Settings: left <code>← Back</code> button, centered <code>SETTINGS</code> micro-title, and subtle <code>Scroll ↕</code> cue—so <code>← Back</code> always remains reachable while scrolling.</li>
-        <li><strong>Slim Vertical <code>ScrollViewer</code> Viewport:</strong> Hosts all Settings cards inside the exact remaining locked card height with the suite's custom slim Fluent scrollbar (<code>BrushScrollThumb</code> / <code>BrushScrollThumbHover</code>). Every interactive editor inside Settings (<code>Change</code> city/zone, <code>+ New</code> / <code>Edit</code> preset, and 8-color dot picker) opens inside the <strong>zero-shift floating overlay scrim</strong> (<code>DeltaY = 0 px</code>).</li>
+        <li><strong>Shared Outer <code>ScrollViewer</code> &amp; Top Navigation Bar (AudioRoute / CamTune / CalQuick Parity):</strong> The Settings outer card (<code>_settingsView</code>, with top <code>← Back</code> | <code>SETTINGS</code> header) scrolls inside the shared outer <code>_mainScroll</code> (custom <code>8 px</code> Fluent vertical <code>ScrollBar</code> positioned cleanly <em>outside</em> the Settings card border) while <code>_mainCard.Height</code> remains strictly locked (<code>DeltaH = 0 px</code>) and <code>WM_NCLBUTTONDBLCLK</code> / <code>SC_MAXIMIZE</code> are blocked. Every interactive editor inside Settings (<code>Change</code> city/zone, <code>+ New</code> / <code>Edit</code> preset, and 8-color dot picker) opens inside the <strong>zero-shift floating overlay scrim</strong> (<code>DeltaY = 0 px</code>).</li>
         <li><strong>World Time Zones &amp; Cities (3 Slots) Card:</strong> Lists Slots 1–3 with clickable 8-color dot swatch, alias + Home tag, IANA + cached weather subtitle (e.g., <code>Europe/Berlin · 2°C Partly Cloudy</code>), and <code>Change</code> button.</li>
         <li><strong>Productivity Timer Presets Card:</strong> Lists all saved presets with clickable 8-color dot swatch, name, duration/Pomodoro badge, <code>Edit</code>, <code>×</code> delete, and header <code>+ New</code> button.</li>
         <li><strong>Clocks, Weather &amp; Timers Toggles (Fluent <code>38×20</code> Pill Switches):</strong>
@@ -474,6 +473,7 @@
             <li><em>Count Overtime After Done</em> — shows <code>+MM:SS</code> elapsed past timer completion.</li>
             <li><em>Completion Sound</em> — <code>Chime | Bell | Pulse | Off</code> segmented control with live preview chime.</li>
             <li><em>Start with Windows</em> — manages <code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run\TimePulse</code>.</li>
+            <li><em>Start Minimized to Tray</em> — when ON, TimePulse always launches silently in the System Tray (pre-initializing its native Win32 HWND so <code>Ctrl+Alt+T</code> works immediately); when OFF (default), restores the last shown/hidden visibility state (<code>LastWindowVisible</code>, matching AudioRoute, CamTune &amp; CalQuick).</li>
             <li><em>Global Hotkey</em> — enables single show/hide shortcut <code>Ctrl+Alt+T</code>.</li>
           </ul>
         </li>
@@ -499,7 +499,7 @@
       <ul>
         <li><strong>Single Global Hotkey (<code>RegisterHotKey</code>):</strong> <code>Ctrl+Alt+T</code> toggles visibility (alongside AudioRoute <code>Ctrl+Alt+M</code>, CamTune <code>Ctrl+Alt+N</code>, CalQuick <code>Ctrl+Alt+K</code>).</li>
         <li><strong>Single-Instance Guard:</strong> Named mutex <code>Local\TimePulse_Net8_SingleInstance_Mutex</code> + <code>EventWaitHandle</code> <code>Local\TimePulse_Net8_ShowWindow_Event</code>.</li>
-        <li><strong>Clean Lifecycle Disposal:</strong> Cancels pending HTTP weather fetches, flushes <code>settings.json</code> and <code>weather-cache.json</code>, unsubscribes <code>SystemEvents</code>, and disposes hotkeys, tray icons, and <code>HttpClient</code>.</li>
+        <li><strong>Silent Startup &amp; Clean Lifecycle Disposal:</strong> When starting hidden (<code>StartMinimized || !LastWindowVisible</code>), <code>StartHiddenInTray()</code> calls <code>EnsureNativeWindowInitialized()</code> to create the hidden Win32 HWND and register <code>Ctrl+Alt+T</code> immediately. Shutdown captures <code>LastWindowVisible</code>, cancels pending HTTP weather fetches, stops active chimes and frees unmanaged audio memory (<code>ChimeSynthesizer.Stop()</code>), flushes <code>timepulse-settings.json</code> (mirrored to <code>%APPDATA%\TimePulse</code>), unhooks <code>WndProc</code>, unsubscribes <code>SystemEvents</code>, and disposes hotkeys, tray icons, and <code>HttpClient</code>.</li>
       </ul>
     </section>
 
@@ -662,15 +662,15 @@
             <li><strong>Batched Forecast Fetch (1 HTTP call for all 3 cities):</strong>
               <code>GET https://api.open-meteo.com/v1/forecast?latitude={lat1},{lat2},{lat3}&amp;longitude={lon1},{lon2},{lon3}&amp;current=temperature_2m,apparent_temperature,weather_code,is_day&amp;daily=temperature_2m_max,temperature_2m_min&amp;timezone=auto&amp;forecast_days=1</code>
             </li>
-            <li><strong>Optional Online City Search (Debounced 300 ms):</strong> Built-in 80+ global cities and all Windows system zones search 100% offline; for smaller unlisted cities, queries:
+            <li><strong>Optional Online City Search (Debounced 300 ms):</strong> Built-in 60+ global cities and all Windows system zones search 100% offline; for smaller unlisted cities, queries:
               <code>GET https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(query)}&amp;count=6&amp;language=en&amp;format=json</code>
               and maps the returned IANA timezone via .NET 8 <code>TimeZoneInfo.TryConvertIanaIdToWindowsId</code>.</li>
             <li><strong>WMO Weather Code → Fluent Vector Glyph Mapping:</strong> <code>0</code> Clear (Sun/Moon), <code>1–2</code> Partly Cloudy, <code>3</code> Cloudy, <code>45/48</code> Fog, <code>51–67/80–82</code> Rain/Showers (<code>BrushAccent</code>), <code>71–77/85–86</code> Snow (<code>BrushAccent</code>), <code>95–99</code> Storm (<code>BrushWarning</code>).</li>
-            <li><strong>Offline-First Caching &amp; Refresh Cadence:</strong> Hydrates immediately from <code>weather-cache.json</code> (&lt; 10 ms), refreshes every <code>30 minutes</code> (and on city pick / manual tray refresh), fails silently offline, retains cached values up to <code>6 hours</code>, and falls back to Sun/Moon day-night icons when uncached.</li>
+            <li><strong>Offline-First Caching, Serialized Refresh &amp; Fallback:</strong> Hydrates immediately from <code>timepulse-weather-cache.json</code> (&lt; 10 ms), serializes concurrent refresh calls with <code>SemaphoreSlim</code>, refreshes every <code>30 minutes</code> (and on city pick / manual tray refresh), fails silently offline, retains cached values up to <code>6 hours</code>, and falls back to Sun/Moon day-night icons when uncached.</li>
           </ul>
         </li>
-        <li><strong>Drift-Free Wall-Clock Target &amp; Adaptive Ticking:</strong> <code>TimerEngine</code> stores <code>TargetEndUtc = DateTimeOffset.UtcNow.Add(Remaining)</code> and recalculates on every tick and on <code>SystemEvents.PowerModeChanged</code> (<code>PowerModes.Resume</code>). UI ticks at <code>250 ms</code> while a timer is running (or <code>ShowSeconds == true</code>) for smooth radial arc motion, dropping to minute-aligned ticks when idle &amp; seconds hidden.</li>
-        <li><strong>Zero-Dependency PCM Chime Synthesizer (<code>ChimeSynthesizer.cs</code>):</strong> Generates 16-bit 44.1 kHz RIFF/WAV byte buffers in memory (<code>Chime</code>, <code>Bell</code>, <code>Pulse</code>) played asynchronously via Win32 <code>winmm.dll</code> <code>PlaySound(..., SND_MEMORY | SND_ASYNC | SND_NODEFAULT)</code>.</li>
+        <li><strong>Drift-Free Wall-Clock Target, Midnight Rollover &amp; Diff-Gated Ticking:</strong> <code>TimerEngine</code> stores <code>TargetEndUtc = DateTimeOffset.UtcNow.Add(Remaining)</code> and recalculates on every tick and on <code>SystemEvents.PowerModeChanged</code> (<code>PowerModes.Resume</code>). UI ticks at <code>250 ms</code> with render &amp; tray diff gating (skipping redundant brush/geometry/tooltip allocations while idle), smooth <code>500 ms</code> half-period breathing pulses, and automatic midnight/DST/day-night rollover detection via <code>ComputeZoneMetaSignature()</code> so date labels and <code>+1d</code>/<code>−1d</code> badges stay live across day boundaries.</li>
+        <li><strong>Memory-Safe Zero-Dependency PCM Chime Synthesizer (<code>ChimeSynthesizer.cs</code>):</strong> Generates 16-bit 44.1 kHz RIFF/WAV PCM buffers in memory (<code>Chime</code>, <code>Bell</code>, <code>Pulse</code>), copies into a lock-guarded unmanaged <code>Marshal.AllocHGlobal</code> buffer (immune to .NET GC relocation during async playback), plays via Win32 <code>winmm.dll</code> <code>PlaySound(IntPtr, IntPtr.Zero, SND_MEMORY | SND_ASYNC | SND_NODEFAULT)</code>, and releases cleanly via <code>Stop()</code> on shutdown.</li>
       </ul>
 
       <h3>§7.3 Source Module Map</h3>
@@ -685,11 +685,11 @@
           <tbody>
             <tr><td><code>src/App.cs</code></td><td>STA entry point, single-instance mutex &amp; wakeup event watcher, explicit-shutdown WPF lifecycle, and <code>--selftest</code> headless runner.</td></tr>
             <tr><td><code>src/Models.cs</code></td><td>DTOs: <code>TimeZoneSlot</code> (with nullable <code>Latitude</code>, <code>Longitude</code>), <code>ZoneWeatherSnapshot</code>, <code>TimerPreset</code>, <code>TimerStateSnapshot</code>, <code>WidgetSettings</code>.</td></tr>
-            <tr><td><code>src/WorldClockService.cs</code></td><td>Built-in 80+ offline city catalog (with coordinates &amp; IANA IDs) + full <code>TimeZoneInfo.GetSystemTimeZones()</code> search, live formatting (<code>24h</code>/<code>12h</code>, seconds), relative offset &amp; day-delta calculation.</td></tr>
-            <tr><td><code>src/WeatherService.cs</code></td><td>Zero-API-key Open-Meteo Forecast (batched multi-coordinate call) &amp; Geocoding REST client via <code>HttpClient</code> + <code>System.Text.Json</code>, WMO mapping, 30-min refresh loop, and <code>weather-cache.json</code> persistence.</td></tr>
+            <tr><td><code>src/WorldClockService.cs</code></td><td>Built-in 60+ offline city catalog (with coordinates &amp; IANA IDs) + full <code>TimeZoneInfo.GetSystemTimeZones()</code> search, live formatting (<code>24h</code>/<code>12h</code>, seconds), relative offset &amp; day-delta calculation.</td></tr>
+            <tr><td><code>src/WeatherService.cs</code></td><td>Zero-API-key Open-Meteo Forecast (batched multi-coordinate call) &amp; Geocoding REST client via <code>HttpClient</code> + <code>System.Text.Json</code>, <code>SemaphoreSlim</code> refresh serialization, WMO mapping, and <code>timepulse-weather-cache.json</code> persistence.</td></tr>
             <tr><td><code>src/TimerEngine.cs</code></td><td>Drift-free <code>DateTimeOffset.UtcNow</code> countdown engine, proportional RGB color interpolator (<code>100%–55%</code> Emerald → <code>38%</code> Cyan → <code>22%</code> Amber → <code>≤8%</code> Coral/Red) + scaled final-5% pulse (<code>3–15 s</code>), Pomodoro Focus/Break state machine, <code>+1m</code>/<code>+5m</code> extension, overtime counter, and sleep-resume handling.</td></tr>
-            <tr><td><code>src/ChimeSynthesizer.cs</code></td><td>In-memory 16-bit PCM WAV generator (<code>Chime</code>, <code>Bell</code>, <code>Pulse</code>) + Win32 <code>winmm.dll</code> <code>PlaySound</code> P/Invoke wrapper.</td></tr>
-            <tr><td><code>src/SettingsManager.cs</code></td><td>Portable <code>settings.json</code> next to <code>TimePulse.exe</code> (with <code>%APPDATA%\TimePulse</code> read-only fallback), atomic temp-file writes, schema normalization, and Windows <code>Run</code> registry toggle.</td></tr>
+            <tr><td><code>src/ChimeSynthesizer.cs</code></td><td>In-memory 16-bit PCM WAV generator (<code>Chime</code>, <code>Bell</code>, <code>Pulse</code>) + unmanaged-buffer Win32 <code>winmm.dll</code> <code>PlaySound(IntPtr)</code> wrapper with clean <code>Stop()</code> disposal.</td></tr>
+            <tr><td><code>src/SettingsManager.cs</code></td><td>Portable <code>timepulse-settings.json</code> next to <code>TimePulse.exe</code> (with legacy <code>settings.json</code> migration + <code>%APPDATA%\TimePulse</code> mirror/fallback so Downloads-folder or updated releases retain position &amp; presets), atomic temp-file writes, schema normalization, and Windows <code>Run</code> registry toggle.</td></tr>
             <tr><td><code>src/ThemePalette.cs</code></td><td>AudioRoute/CamTune/CalQuick-unified Dark/Light frozen brush palettes + <code>BrushNight</code> + 8-color Fluent swatch palette + Windows 11 <code>AppsUseLightTheme</code> live sync.</td></tr>
             <tr><td><code>src/HotkeyManager.cs</code></td><td>Win32 <code>RegisterHotKey</code> lifecycle with conflict toast reporting for single global shortcut <code>Ctrl+Alt+T</code> (Show / Hide).</td></tr>
             <tr><td><code>src/TrayIconManager.cs</code></td><td>Embedded tri-state cached <code>NotifyIcon</code> (<code>timepulse.ico</code>, <code>timepulse-active.ico</code>, <code>timepulse-alert.ico</code>), dynamic tooltip, and quick-start preset + weather refresh context menu.</td></tr>
@@ -698,7 +698,7 @@
         </table>
       </div>
 
-      <h3>§7.4 Settings JSON Schema (<code>settings.json</code> next to <code>TimePulse.exe</code>)</h3>
+      <h3>§7.4 Settings JSON Schema (<code>timepulse-settings.json</code> next to <code>TimePulse.exe</code> + <code>%APPDATA%\TimePulse</code> mirror)</h3>
 <pre>{
   "Left": 1500.0,
   "Top": 440.0,
@@ -709,6 +709,8 @@
   "WidthDip": 380.0,
   "CustomHeightDip": null,
   "AlwaysOnTop": true,
+  "StartMinimized": false,
+  "LastWindowVisible": true,
   "Use24HourClock": true,
   "ShowSeconds": false,
   "ClockLayout": "Grid",
@@ -803,14 +805,14 @@
       <ul>
         <li><strong>Overlay Z-Order inside <code>_mainCard</code>'s root <code>Grid</code>:</strong> Keep strict layer separation so popovers never trigger layout reflow (<code>DeltaY = 0 px</code>):
           <ol>
-            <li><strong>Layer 0:</strong> Header Bar + Main View OR Locked-Height Settings View (sticky <code>← Back</code> header + slim <code>ScrollViewer</code>).</li>
-            <li><strong>Layer 20:</strong> <code>_overlayScrim</code> (<code>BrushScrimBg</code>, click-away dismisses, clipped to <code>CornerRadius = 14</code>) hosting active floating popovers (<code>Pick City &amp; Time Zone</code>, <code>Create / Edit Timer Preset</code>, or <code>8-Color Swatch Picker</code>).</li>
+            <li><strong>Layer 0:</strong> Header Bar + Shared Outer <code>_mainScroll</code> hosting Main View OR Locked-Height Settings Card (<code>_settingsView</code> with custom <code>8 px</code> vertical <code>ScrollBar</code> positioned outside the Settings border).</li>
+            <li><strong>Layer 20:</strong> <code>_overlayScrim</code> (<code>BrushScrimBg</code>, click-away dismisses, clipped to <code>CornerRadius = 14</code>) hosting scrollable floating popovers (<code>Pick City &amp; Time Zone</code>, <code>Create / Edit Timer Preset</code>, or <code>8-Color Swatch Picker</code>).</li>
             <li><strong>Layer 30:</strong> <code>_toastBorder</code> (floating non-resizing info / 4.5 s Undo / completion alert overlay).</li>
             <li><strong>Layer 40:</strong> Edge &amp; Corner <code>Thumb</code> resize grips + bottom-right 2-stroke visual grip cue.</li>
           </ol>
         </li>
         <li><strong>Open-Meteo Batched vs. Single Response Handling:</strong> Open-Meteo returns a JSON <strong>object</strong> for 1 coordinate pair and a JSON <strong>array</strong> for 2+ coordinate pairs; <code>WeatherService</code> handles both <code>JsonValueKind.Object</code> and <code>JsonValueKind.Array</code> cleanly.</li>
-        <li><strong>Build, CI &amp; Automated Self-Test:</strong> Mirror <code>CalQuick</code>'s <code>build.ps1 -Arch all</code> and <code>.github/workflows/build-and-release.yml</code>. Include <code>TimePulse.exe --selftest</code> covering timezone offsets/day-deltas, WMO weather-code mapping &amp; <code>°C↔°F</code> rounding, single &amp; batched Open-Meteo JSON parsing, drift-free countdown + proportional RGB interpolation (asserting a <code>60 s</code> timer starts at Emerald, blends through Cyan/Amber, reaches Coral/Red at <code>≤ 8%</code>, and pulses only in its final <code>3 s</code>), PCM WAV header validation, and <code>SettingsManager.Normalize()</code> invariants.</li>
+        <li><strong>Build, CI &amp; Automated Self-Test (28 Checks):</strong> Mirror <code>CalQuick</code>'s <code>build.ps1 -Arch all</code> and <code>.github/workflows/build-and-release.yml</code>. <code>TimePulse.exe --selftest</code> runs 28 automated checks covering timezone offsets/day-deltas, midnight rollover signature detection, WMO weather-code mapping &amp; <code>°C↔°F</code> rounding, single &amp; batched Open-Meteo JSON parsing, drift-free countdown + proportional RGB interpolation (asserting a <code>60 s</code> timer starts at Emerald, blends through Cyan/Amber, reaches Coral/Red at <code>≤ 8%</code>, and pulses only in its final <code>3 s</code>), PCM WAV header validation (Chime/Bell/Pulse + safe <code>Stop()</code>), <code>StartMinimized</code> / <code>LastWindowVisible</code> visibility logic, <code>SettingsManager.Normalize()</code> invariants, and live WPF locked-height Settings &amp; outer <code>ScrollBar</code> layout assertions.</li>
       </ul>
     </section>
 
@@ -819,15 +821,15 @@
       <h2>8. QA Verification Checklist</h2>
       <ul class="qa-list">
         <li><span class="qa-id">QA-01</span><strong>Native ARM64 &amp; x64 Single-File Builds:</strong> Published <code>TimePulse.exe</code> runs natively with zero NuGet or Electron/WebView dependencies; embeds <code>assets/timepulse.ico</code>; second launch focuses the existing instance; <code>TimePulse.exe --selftest</code> passes cleanly in CI.</li>
-        <li><span class="qa-id">QA-02</span><strong>3 Space-Optimized World Clocks (Grid &amp; Rows) &amp; Offline-First Picker:</strong> At default <code>380 px</code> and <code>MinWidth = 340 px</code>, city names never clip behind weather icons (Row 1 pairs <code>● City</code> + compact offset; Row 3 pairs clickable weather chip + date/day-delta); switching to <code>3-Row Strip</code> displays full names + weather conditions cleanly; City Picker works 100% offline for 80+ cities &amp; Windows time zones plus optional online Open-Meteo geocoding.</li>
+        <li><span class="qa-id">QA-02</span><strong>3 Space-Optimized World Clocks (Grid &amp; Rows) &amp; Offline-First Picker:</strong> At default <code>380 px</code> and <code>MinWidth = 340 px</code>, city names never clip behind weather icons (Row 1 pairs <code>● City</code> + compact offset; Row 3 pairs clickable weather chip + date/day-delta); switching to <code>3-Row Strip</code> displays full names + weather conditions cleanly; midnight/DST rollovers automatically refresh date labels and <code>+1d</code>/<code>−1d</code> badges; City Picker works 100% offline for 60+ cities &amp; Windows time zones plus optional online Open-Meteo geocoding.</li>
         <li><span class="qa-id">QA-03</span><strong>Enlarged <code>96×96 DIP</code> Visual Timer Dial &amp; Proportional Smooth Color Scaling:</strong> Radial countdown dial renders crisp tabular digits inside the ring and smoothly RGB-interpolates purely by remaining percentage (<strong>Emerald 100%–55% → Cyan 38% → Amber 22% → Coral/Red ≤8%</strong>) with no fixed 60 s cutoff—so short <code>1m</code> timers start cleanly in Emerald and pulse only during their final <code>3 s</code> (<code>Clamp(5%, 3–15 s)</code>), syncing identically with the inner glow, Pause CTA, header pill, and tray dot.</li>
-        <li><span class="qa-id">QA-04</span><strong>1-Tap Productivity Timer Presets &amp; Custom Preset Creator:</strong> Clicking any preset chip (e.g., <code>15m Sprint</code>) loads and starts immediately (when Auto-Start is ON); <code>+ New</code> opens the zero-shift floating creator supporting custom names, quick-minute chips, custom min/sec, optional Pomodoro breaks, sound, and 8-color dots; deleting a preset shows a <code>4.5 s</code> Undo toast.</li>
-        <li><span class="qa-id">QA-05</span><strong>Drift-Free Countdown, +1m Extend, Chime &amp; Sleep Resume:</strong> Countdown tracks <code>TargetEndUtc</code> with zero drift across pause/resume, <code>+1m</code> live extension, and Windows sleep/wake; reaching <code>00:00</code> plays the synthesized in-memory PCM chime, shows the non-resizing completion toast (<code>+5m</code> / <code>Restart</code>), and counts overtime cleanly if enabled.</li>
-        <li><span class="qa-id">QA-06</span><strong>Strict Locked-Height Scrollable Settings (<code>DeltaH = 0 px</code>):</strong> Clicking the Settings gear locks <code>_mainCard</code> to the exact main-card height (never extending the window); sticky <code>← Back</code> header remains pinned above the slim vertical scrollbar; all Settings popovers float over the click-away scrim (<code>DeltaY = 0 px</code>).</li>
-        <li><span class="qa-id">QA-07</span><strong>Free 2-Axis Resizing &amp; Multi-Monitor Persistence:</strong> Dragging edges/corners resizes width (<code>340–760 px</code>, default <code>380 px</code>) and height (<code>230+ px</code>) cleanly via mouse or touch; double-clicking bottom/corner restores Auto-Fit height; physical pixel anchor &amp; per-monitor scale (<code>85%–160%</code>) clamp inside <code>rcWork</code>.</li>
+        <li><span class="qa-id">QA-04</span><strong>1-Tap Productivity Timer Presets &amp; Custom Preset Creator:</strong> Clicking any preset chip (e.g., <code>15m Sprint</code>) loads and starts immediately (when Auto-Start is ON); <code>+ New</code> opens the scrollable zero-shift floating creator supporting custom names, quick-minute chips (<code>1m–60m</code>), custom min/sec, optional Pomodoro breaks with quick presets (<code>5m·4×</code>, <code>10m·2×</code>, etc.) that preserve existing custom values on edit, and 8-color dots; deleting a preset shows a <code>4.5 s</code> Undo toast.</li>
+        <li><span class="qa-id">QA-05</span><strong>Drift-Free Countdown, +1m Extend, Chime &amp; Sleep Resume:</strong> Countdown tracks <code>TargetEndUtc</code> with zero drift across pause/resume, <code>+1m</code> live extension, and Windows sleep/wake; reaching <code>00:00</code> plays the synthesized PCM chime from a GC-safe unmanaged buffer, shows the non-resizing completion toast (<code>+5m</code> / <code>Restart</code>), and counts overtime cleanly if enabled.</li>
+        <li><span class="qa-id">QA-06</span><strong>Strict Locked-Height Scrollable Settings (<code>DeltaH = 0 px</code>):</strong> Clicking the Settings gear locks <code>_mainCard</code> to the exact main-card height (never expanding or maximizing the window); the custom <code>8 px</code> vertical <code>ScrollBar</code> sits cleanly outside the Settings card border (verified by live WPF layout checks in <code>--selftest</code>); all Settings popovers float over the click-away scrim (<code>DeltaY = 0 px</code>).</li>
+        <li><span class="qa-id">QA-07</span><strong>Free 2-Axis Resizing &amp; Multi-Monitor Persistence:</strong> Dragging edges/corners resizes width (<code>340–760 px</code>, default <code>380 px</code>) and height (<code>230+ px</code>) cleanly via mouse or touch; double-clicking bottom/corner restores Auto-Fit height; physical pixel anchor &amp; per-monitor scale (<code>85%–160%</code>) clamp inside <code>rcWork</code> and persist across <code>timepulse-settings.json</code> + <code>%APPDATA%\TimePulse</code>.</li>
         <li><span class="qa-id">QA-08</span><strong>Suite Visual Parity (AudioRoute, CamTune, CalQuick):</strong> Matches embedded <code>20×20</code> Fluent Layered Glass header icon + <code>8×8</code> status dot + <code>13 px</code> SemiBold title, 3 crisp <code>32×32 DIP</code> AudioRoute-parity header buttons with smooth 8-tooth rounded Fluent gear, <code>20/5</code> card shadow, live <code>Windows Dark/Light</code> Appearance tag, and Light-mode off-switch contrast (<code>#E2E7F0</code>).</li>
-        <li><span class="qa-id">QA-09</span><strong>Tri-State Tray Icon, Quick-Start Menu &amp; Global Hotkey:</strong> Cached <code>timepulse.ico</code> / <code>timepulse-active.ico</code> / <code>timepulse-alert.ico</code> swap cleanly with zero GDI leaks; tray menu launches top presets, refreshes weather, and controls active timers; <code>Ctrl+Alt+T</code> toggles visibility with conflict toast reporting.</li>
-        <li><span class="qa-id">QA-10</span><strong>Zero-API-Key Live Per-Zone Weather, Click-to-Toggle °C/°F &amp; Offline Fallback:</strong> Batched Open-Meteo fetch populates current temperature, day/night WMO vector glyph, and feels-like/high/low hover tooltip across all 3 clock tiles; clicking any temperature chip toggles <code>°C↔°F</code> directly without opening the Zone Picker; offline launches hydrate from <code>weather-cache.json</code> or fall back silently to Sun/Moon icons.</li>
+        <li><span class="qa-id">QA-09</span><strong>Tri-State Tray Icon, Start Minimized / Last Visibility &amp; Global Hotkey:</strong> Cached <code>timepulse.ico</code> / <code>timepulse-active.ico</code> / <code>timepulse-alert.ico</code> swap cleanly with zero GDI leaks; tray menu launches top presets, refreshes weather, and controls active timers; <code>StartMinimized || !LastWindowVisible</code> starts silently in tray with <code>Ctrl+Alt+T</code> immediately active via pre-initialized HWND.</li>
+        <li><span class="qa-id">QA-10</span><strong>Zero-API-Key Live Per-Zone Weather, Click-to-Toggle °C/°F &amp; Offline Fallback:</strong> Batched Open-Meteo fetch (serialized with <code>SemaphoreSlim</code>) populates current temperature, day/night WMO vector glyph, and feels-like/high/low hover tooltip across all 3 clock tiles; clicking any temperature chip toggles <code>°C↔°F</code> directly without opening the Zone Picker; offline launches hydrate from <code>timepulse-weather-cache.json</code> or fall back silently to Sun/Moon icons.</li>
       </ul>
     </section>
 
@@ -844,6 +846,17 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td><code>v1.5</code></td>
+              <td>2026-12-29</td>
+              <td>
+                <strong>Suite Parity &amp; Production Hardening Sync (App <code>v1.1.0</code>)</strong> (§1–§5, §7, §8):
+                (1) Added <strong>Start Minimized to Tray</strong> + <code>LastWindowVisible</code> persistence with pre-initialized hidden Win32 HWND so <code>Ctrl+Alt+T</code> works immediately on silent startup;
+                (2) Updated persistence paths to <code>timepulse-settings.json</code> (+ <code>%APPDATA%\TimePulse</code> mirror/fallback) and <code>timepulse-weather-cache.json</code>;
+                (3) Aligned Settings to the shared outer <code>ScrollViewer</code> (<code>8 px</code> Fluent scrollbar outside the Settings card border) with maximize blocking and live WPF layout checks in the 28-case <code>--selftest</code>;
+                (4) Documented GC-safe unmanaged-buffer <code>ChimeSynthesizer</code>, automatic midnight/DST rollover detection (<code>ComputeZoneMetaSignature</code>), render/tray diff gating, <code>SemaphoreSlim</code> weather serialization, scrollable modal cards with visible placeholders, <code>1m</code> quick chip + Pomodoro preset chips (<code>5m·4×</code>, <code>10m·2×</code>, etc.), stadium header pill geometry (<code>Height=20</code>, <code>CornerRadius=10</code>), and accurate <code>60+</code> built-in offline city count.
+              </td>
+            </tr>
             <tr>
               <td><code>v1.4</code></td>
               <td>2026-12-29</td>

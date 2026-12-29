@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Interactive UI Design (v1.4)</title>
+  <title>TimePulse — Interactive UI Design (v1.5)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     body {
@@ -178,14 +178,14 @@
     <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg font-semibold text-[var(--foreground)]">TimePulse — Interactive UI Design (v1.4)</h1>
+          <h1 class="text-lg font-semibold text-[var(--foreground)]">TimePulse — Interactive UI Design (v1.5)</h1>
           <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">Single-Card · 3 World Clocks + Live Weather + Proportional Visual Timer</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)]">
           Streamlined single-card floating widget matching <strong class="text-[var(--foreground)]">AudioRoute</strong>, <strong class="text-[var(--foreground)]">CamTune</strong>, and <strong class="text-[var(--foreground)]">CalQuick</strong>: <strong class="text-[var(--foreground)]">3 space-optimized World Clock + Live Weather cards</strong>, an enlarged <strong class="text-[var(--foreground)]"><code>96×96</code> visual timer circle</strong> whose color scales proportionally to total duration (so even a <code>1m</code> timer glides smoothly from Emerald → Cyan → Amber → Coral/Red), 1-tap presets, and strict locked-height scrollable Settings.
         </p>
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
-          <a href="./time-pulse-spec-v1.html" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Specification v1.4 →</a>
+          <a href="./time-pulse-spec-v1.html" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Specification v1.5 →</a>
           <span class="text-xs text-[var(--muted-foreground)]">·</span>
           <span class="text-xs text-[var(--muted-foreground)]">Try <strong>▶ Demo 1m Timer</strong> to watch a short 60s timer start in Emerald and blend smoothly through every color!</span>
         </div>
@@ -386,11 +386,15 @@
     <footer class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Document Change Log</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">Current: v1.4</span>
+        <span class="text-xs text-[var(--muted-foreground)]">Current: v1.5</span>
       </div>
       <div class="space-y-2 text-xs">
         <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
-          <span class="font-mono font-semibold text-[var(--primary)] shrink-0">v1.4 · 2026-12-29</span>
+          <span class="font-mono font-semibold text-[var(--primary)] shrink-0">v1.5 · 2026-12-29</span>
+          <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Suite Parity &amp; Preset Editor Sync (App v1.1.0):</strong> Added <strong class="text-[var(--foreground)]">Start Minimized to Tray</strong> (with last-visibility restore) in Settings, moved Settings scrolling to the shared outer Fluent scrollbar matching AudioRoute/CamTune/CalQuick, added the <code>1m</code> quick chip and inline Pomodoro preset chips (<code>5m · 4×</code>, <code>10m · 2×</code>, <code>5m · 2×</code>, <code>10m · 4×</code>) inside a scrollable modal container, and synced city catalog docs to <code>60+</code> offline cities.</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--muted-foreground)] shrink-0">v1.4 · 2026-12-29</span>
           <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Proportional Duration-Scaled Smooth Color Transitions:</strong> Removed the fixed <code>≤60 s</code> cutoff so short timers (e.g. <code>1m</code>) start cleanly in <strong>Emerald</strong> instead of jumping straight to red. Ring, radial inner glow, header pill, and tray dot now smoothly RGB-interpolate by remaining percentage (<code>100%–55%</code> Emerald → <code>38%</code> Cyan → <code>22%</code> Amber → <code>≤8%</code> Coral/Red), with a duration-scaled final-5% pulse (clamped <code>3–15 s</code>) and a live <code>▶ Demo 1m Timer</code> preview button.</span>
         </div>
         <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
@@ -490,7 +494,7 @@
         id: 'pick-city',
         tag: 'Spec §3.1',
         title: 'Offline-First City Picker + Open-Meteo Weather',
-        desc: 'Built-in 80+ global cities and all Windows time zones search 100% offline; unlisted smaller cities resolve online via zero-API-key Open-Meteo geocoding and save locally.',
+        desc: 'Built-in 60+ global cities and all Windows time zones search 100% offline; unlisted smaller cities resolve online via zero-API-key Open-Meteo geocoding and save locally.',
         action: () => { applyScenario('pick-zone'); }
       },
       {
@@ -504,7 +508,7 @@
         id: 'settings',
         tag: 'Spec §4',
         title: 'Strict Locked-Height Scrollable Settings (ΔH = 0 px)',
-        desc: 'Opening Settings locks the exact main-card height with a sticky ← Back header and slim scrollbar—never expanding the window—while popovers float over a click-away scrim.',
+        desc: 'Opening Settings locks the exact main-card height (ΔH = 0 px) inside the shared outer slim Fluent scrollbar—never expanding the window—while popovers float over a click-away scrim.',
         action: () => { applyScenario('settings'); }
       }
     ];
@@ -529,6 +533,7 @@
         soundMode: 'Chime',
         overtimeEnabled: true,
         startup: true,
+        startMinimized: false,
         hotkeys: true,
         scale: 125,
         cardWidth: 380,
@@ -1040,7 +1045,7 @@
       state.presetDraft.mins = m;
       state.presetDraft.secs = 0;
       if (!state.presetDraft.id && (/^\d+m /.test(state.presetDraft.name) || !state.presetDraft.name.trim())) {
-        const tag = m <= 5 ? 'Break' : m <= 15 ? 'Sprint' : m <= 30 ? 'Focus' : 'Deep';
+        const tag = m <= 1 ? 'Quick' : m <= 5 ? 'Break' : m <= 15 ? 'Sprint' : m <= 30 ? 'Focus' : 'Deep';
         state.presetDraft.name = `${m}m ${tag}`;
       }
       renderModal();
@@ -1377,7 +1382,7 @@
     function renderBody() {
       const body = document.getElementById('widget-body');
       if (state.view === 'settings') {
-        body.className = 'flex-1 min-h-0 flex flex-col overflow-hidden';
+        body.className = 'widget-scroll flex-1 min-h-0 overflow-y-auto pr-1';
         body.innerHTML = renderSettingsHtml();
         return;
       }
@@ -1677,10 +1682,10 @@
         : state.themePref;
 
       return `
-        <!-- Outer Settings Container matching AudioRoute / CamTune / CalQuick -->
-        <div class="flex-1 min-h-0 flex flex-col rounded-[11px] p-2.5 overflow-hidden" style="background:var(--w-section);border:1px solid var(--w-section-border);">
-          <!-- Sticky Top Bar: <- Back | SETTINGS -->
-          <div class="grid grid-cols-3 items-center mb-2.5 shrink-0">
+        <!-- Outer Settings Card sitting inside the shared outer ScrollViewer (matching AudioRoute / CamTune / CalQuick) -->
+        <div class="rounded-[11px] p-2.5 space-y-2" style="background:var(--w-section);border:1px solid var(--w-section-border);">
+          <!-- Top Bar: <- Back | SETTINGS -->
+          <div class="grid grid-cols-3 items-center mb-1">
             <div class="flex justify-start">
               <button onclick="toggleSettings()" class="btn-semantic px-2.5 py-1 rounded-[6px] text-xs font-medium cursor-pointer"
                 style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-section-border);">← Back</button>
@@ -1689,8 +1694,8 @@
             <span></span>
           </div>
 
-          <!-- Scrollable Settings Viewport Strictly Locked to Main Card Height (ΔH = 0 px) -->
-          <div class="widget-scroll flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
+          <!-- Settings Sections (scrolled via outer widget-body ScrollViewer while card height stays strictly locked) -->
+          <div class="space-y-2">
 
             <div class="rounded-[9px] px-2.5 py-2 space-y-1" style="background:var(--w-control);border:1px solid var(--w-section-border);">
               <div class="flex items-center justify-between mb-1">
@@ -1729,6 +1734,10 @@
                 <div class="flex gap-1.5">${soundBtns}</div>
               </div>
               <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);"><span class="font-medium">Start with Windows</span>${sw(state.startup, 'state.startup=!state.startup;render();')}</div>
+              <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);">
+                <div><div class="font-medium">Start Minimized to Tray</div><div style="font-size:10px;color:var(--w-muted);">Start hidden in tray; otherwise remember last state</div></div>
+                ${sw(state.startMinimized, 'state.startMinimized=!state.startMinimized;render();')}
+              </div>
               <div class="pt-1.5 flex items-center justify-between text-xs" style="border-top:1px solid var(--w-section-border);">
                 <div><div class="font-medium">Global Hotkey</div><div style="font-size:10px;color:var(--w-muted);">Ctrl+Alt+T show / hide</div></div>
                 ${sw(state.hotkeys, 'state.hotkeys=!state.hotkeys;render();')}
@@ -1834,9 +1843,10 @@
         `;
       } else if (state.modal.type === 'preset') {
         const d = state.presetDraft;
-        const quickMins = [5, 10, 15, 25, 45, 60];
+        const quickMins = [1, 5, 10, 15, 25, 45, 60];
+        const pomPresets = [[5, 4], [10, 2], [5, 2], [10, 4]];
         overlay.innerHTML = `
-          <div class="w-full rounded-[12px] p-3 space-y-2 shadow-2xl pop-up"
+          <div class="widget-scroll w-full rounded-[12px] p-3 space-y-2 shadow-2xl pop-up max-h-full overflow-y-auto"
             style="background:var(--w-popover);border:1px solid var(--w-card-border);" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold" style="color:var(--w-text);">${d.id ? 'Edit Timer Preset' : 'New Timer Preset'}</span>
@@ -1864,12 +1874,23 @@
                   class="w-12 text-right bg-transparent outline-none tabular-nums font-semibold" style="color:var(--w-text);" />
               </label>
             </div>
-            <div class="flex items-center justify-between text-xs pt-0.5">
-              <label class="flex items-center gap-1.5 cursor-pointer" style="color:var(--w-text);">
-                <input type="checkbox" ${d.pomodoro ? 'checked' : ''} onchange="state.presetDraft.pomodoro=this.checked;renderModal();" />
-                <span>Pomodoro Break</span>
-              </label>
-              ${d.pomodoro ? `<span class="tabular-nums" style="color:var(--w-accent);">${d.breakMins}m break · ${d.cycles}×</span>` : `<span style="color:var(--w-muted);">Single countdown</span>`}
+            <div class="space-y-1.5 pt-0.5">
+              <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center gap-1.5 cursor-pointer" style="color:var(--w-text);">
+                  <input type="checkbox" ${d.pomodoro ? 'checked' : ''} onchange="state.presetDraft.pomodoro=this.checked;renderModal();" />
+                  <span>Pomodoro Break</span>
+                </label>
+                ${d.pomodoro ? `<span class="tabular-nums" style="color:var(--w-accent);">${d.breakMins}m break · ${d.cycles}×</span>` : `<span style="color:var(--w-muted);">Single countdown</span>`}
+              </div>
+              ${d.pomodoro ? `
+                <div class="flex flex-wrap gap-1 pl-4">
+                  ${pomPresets.map(([bm, cy]) => {
+                    const act = d.breakMins === bm && d.cycles === cy;
+                    return `<button onclick="state.presetDraft.breakMins=${bm};state.presetDraft.cycles=${cy};renderModal();" class="px-2 py-0.5 rounded-md text-xs cursor-pointer"
+                      style="font-size:10.5px;${act ? 'background:var(--w-accent-bg);color:var(--w-accent);border:1px solid var(--w-accent);font-weight:600;' : 'background:var(--w-section);color:var(--w-muted);border:1px solid var(--w-section-border);'}">${bm}m · ${cy}×</button>`;
+                  }).join('')}
+                </div>
+              ` : ''}
             </div>
             <div class="flex items-center justify-between gap-2 pt-1" style="border-top:1px solid var(--w-section-border);">
               <div class="flex items-center gap-1">

@@ -37,7 +37,7 @@ Built as a design-matched sibling app to [**AudioRoute**](https://github.com/arp
     <td align="center" width="50%">
       <img src="assets/timepulse-settings.png" alt="TimePulse Locked-Height Scrollable Settings" width="320" />
       <br />
-      <sub><strong>Locked-Height Settings (<code>ΔH = 0 px</code>)</strong> — Sticky <code>← Back</code> header above a slim Fluent scrollbar that never expands the floating card</sub>
+      <sub><strong>Locked-Height Settings (<code>ΔH = 0 px</code>)</strong> — Shared outer slim Fluent scrollbar that never expands the floating card</sub>
     </td>
     <td align="center" width="50%">
       <img src="assets/timepulse-preset.png" alt="TimePulse Zero-Shift Floating Preset Creator Popover" width="320" />
@@ -79,7 +79,7 @@ Color transitions interpolate continuously in RGB strictly by remaining percenta
 | **Zero-API-Key Live Weather** | Batched single-request **Open-Meteo Forecast API** + debounced optional **Open-Meteo Geocoding API** for unlisted cities via `HttpClient` + `System.Text.Json`, WMO vector glyphs, 30-min refresh, and `timepulse-weather-cache.json` offline fallback. |
 | **Drift-Free Proportional Timer Engine** | Tracks `TargetEndUtc = DateTimeOffset.UtcNow.Add(Remaining)` across pause/resume, `+1m`/`+5m` extension, Pomodoro Focus/Break phases, overtime, and Windows sleep/wake, with continuous RGB color interpolation on every tick. |
 | **Zero-Dependency PCM Chimes** | `ChimeSynthesizer.cs` generates 16-bit 44.1 kHz RIFF/WAVE chimes (`Chime`, `Bell`, `Pulse`) in memory and plays asynchronously via Win32 `winmm.dll` (`PlaySound`) — zero bundled audio files or NuGet packages. |
-| **Locked-Height Settings & Zero-Shift Popovers** | Strict Z-ordered overlay layers inside `_mainCard` (`ΔH = 0 px` Settings with sticky `← Back` + slim 6 px Fluent scrollbar; `ΔY = 0 px` click-away scrim popovers for City Picker, Preset Creator, and 8-Color Swatches). |
+| **Locked-Height Settings & Zero-Shift Popovers** | Strict Z-ordered overlay layers inside `_mainCard` (`ΔH = 0 px` Settings with shared outer slim Fluent scrollbar; `ΔY = 0 px` scrollable click-away scrim popovers for City Picker, Preset Creator, and 8-Color Swatches). |
 | **Native ARM64 & x64 Single-File Builds** | Cross-compiles self-contained standalone executables for both `win-arm64` (`PE 0xAA64`, zero Prism emulation) and `win-x64` (`PE 0x8664`) via `build.ps1` and GitHub Actions CI/CD with automated `--selftest` verification and SHA-256 checksums. |
 | **Windows 11 Suite Parity** | Shared Fluent Layered Glass app/header/tray icons, live Windows 11 Dark/Light theme sync (`AppsUseLightTheme`), **Start Minimized to Tray** / last-visibility restore, semantic hover/press overlays, `KeyboardFocusStyle`, Win32 `GetCursorPos` + `SetWindowPos` 2-axis resizing (`340–760 px`), per-monitor scaling (`85%–160%`), tri-state tray icons, and global hotkey `Ctrl+Alt+T`. |
 
@@ -148,8 +148,8 @@ time-pulse/
 │   ├── WeatherService.cs                   # Zero-API-key Open-Meteo Forecast/Geocoding client & cache
 │   └── WorldClockService.cs                # Built-in 60+ city catalog, TimeZoneInfo & offset/day-delta math
 └── docs/
-    ├── time-pulse-spec-v1.html             # Full architecture & UX specification (v1.4)
-    └── time-pulse-ui-v1.html               # Interactive browser-based UI design doc (v1.4)
+    ├── time-pulse-spec-v1.html             # Full architecture & UX specification (v1.5)
+    └── time-pulse-ui-v1.html               # Interactive browser-based UI design doc (v1.5)
 ```
 
 ### Companion Apps
