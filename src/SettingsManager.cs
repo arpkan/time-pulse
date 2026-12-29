@@ -31,8 +31,9 @@ namespace TimePulse
             ? PortableDir
             : FallbackDir;
 
-        public static string ActiveSettingsPath => Path.Combine(ActiveDataDir, "settings.json");
-        public static string ActiveWeatherCachePath => Path.Combine(ActiveDataDir, "weather-cache.json");
+        public static string ActiveSettingsPath => Path.Combine(ActiveDataDir, "timepulse-settings.json");
+        public static string FallbackSettingsPath => Path.Combine(FallbackDir, "timepulse-settings.json");
+        public static string ActiveWeatherCachePath => Path.Combine(ActiveDataDir, "timepulse-weather-cache.json");
 
         private static bool IsDirectoryWritable(string dir)
         {
@@ -54,13 +55,29 @@ namespace TimePulse
         {
             try
             {
-                string path = ActiveSettingsPath;
-                WidgetSettings? settings = null;
-                if (File.Exists(path))
+                WidgetSettings? settings = TryReadSettingsFile(ActiveSettingsPath);
+
+                // Migrate legacy portable settings.json only if it actually belongs to TimePulse
+                if (settings == null)
                 {
-                    string json = File.ReadAllText(path);
-                    settings = JsonSerializer.Deserialize<WidgetSettings>(json, JsonOptions);
+                    string legacyPath = Path.Combine(ActiveDataDir, "settings.json");
+                    if (File.Exists(legacyPath))
+                    {
+                        string raw = File.ReadAllText(legacyPath);
+                        if (raw.Contains("\"TimeZones\"", StringComparison.OrdinalIgnoreCase) &&
+                            raw.Contains("\"TimerPresets\"", StringComparison.OrdinalIgnoreCase))
+                        {
+                            settings = JsonSerializer.Deserialize<WidgetSettings>(raw, JsonOptions);
+                        }
+                    }
                 }
+
+                // Fall back to %APPDATA%\TimePulse so newly downloaded binaries in another folder retain position & presets
+                if (settings == null && !string.Equals(ActiveSettingsPath, FallbackSettingsPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    settings = TryReadSettingsFile(FallbackSettingsPath);
+                }
+
                 settings ??= new WidgetSettings();
                 Normalize(settings);
                 return settings;
@@ -70,6 +87,20 @@ namespace TimePulse
                 var fallback = new WidgetSettings();
                 Normalize(fallback);
                 return fallback;
+            }
+        }
+
+        private static WidgetSettings? TryReadSettingsFile(string path)
+        {
+            try
+            {
+                if (!File.Exists(path)) return null;
+                string json = File.ReadAllText(path);
+                return JsonSerializer.Deserialize<WidgetSettings>(json, JsonOptions);
+            }
+            catch
+            {
+                return null;
             }
         }
 
@@ -260,6 +291,10 @@ namespace TimePulse
                 {
                     string json = JsonSerializer.Serialize(settings, JsonOptions);
                     WriteAtomicText(ActiveSettingsPath, json);
+                    if (!string.Equals(ActiveSettingsPath, FallbackSettingsPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        try { WriteAtomicText(FallbackSettingsPath, json); } catch { }
+                    }
                 }
             }
             catch { }

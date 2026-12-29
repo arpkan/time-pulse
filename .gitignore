@@ -7,6 +7,8 @@ dist/
 *.bak*
 settings.json
 weather-cache.json
+timepulse-settings.json
+timepulse-weather-cache.json
 .vs/
 .vscode/
 Thumbs.db

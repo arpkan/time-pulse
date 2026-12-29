@@ -247,6 +247,7 @@ namespace TimePulse
         {
             Title = "TimePulse";
             WindowStyle = WindowStyle.None;
+            WindowStartupLocation = WindowStartupLocation.Manual;
             AllowsTransparency = true;
             Background = Brushes.Transparent;
             ResizeMode = ResizeMode.NoResize;
@@ -254,6 +255,12 @@ namespace TimePulse
             SizeToContent = SizeToContent.WidthAndHeight;
             Topmost = _settings.AlwaysOnTop;
             FontFamily = UiFont;
+
+            if (_settings.HasPosition && !double.IsNaN(_settings.Left) && !double.IsNaN(_settings.Top))
+            {
+                Left = _settings.Left;
+                Top = _settings.Top;
+            }
 
             try
             {
@@ -271,17 +278,25 @@ namespace TimePulse
 
         public void BringToFront()
         {
-            if (Visibility != Visibility.Visible) Show();
+            bool wasHidden = Visibility != Visibility.Visible;
+            if (wasHidden) Show();
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Topmost = _settings.AlwaysOnTop;
+            if (wasHidden) RestorePositionAndMonitorScale();
             Activate();
             ClampToActiveMonitorWorkArea();
         }
 
         public void ToggleVisibility()
         {
-            if (Visibility == Visibility.Visible) Hide();
+            if (Visibility == Visibility.Visible) HideToTray();
             else BringToFront();
+        }
+
+        private void HideToTray()
+        {
+            SavePhysicalPosition();
+            Hide();
         }
 
         public void PrepareShutdown()
@@ -320,7 +335,7 @@ namespace TimePulse
             };
             LocationChanged += (_, _) =>
             {
-                if (_isRestoringPosition || _isResizing) return;
+                if (!IsLoaded || _isRestoringPosition || _isResizing || !IsVisible) return;
                 UpdateMonitorScaleForCurrentWindow();
                 _savePosTimer.Stop();
                 _savePosTimer.Start();
@@ -330,9 +345,10 @@ namespace TimePulse
                 if (!_allowClose)
                 {
                     e.Cancel = true;
-                    Hide();
+                    HideToTray();
                     return;
                 }
+                SavePhysicalPosition();
                 CleanupResources();
             };
             PreviewKeyDown += OnWindowPreviewKeyDown;
@@ -602,7 +618,13 @@ namespace TimePulse
                     return;
                 if (e.ButtonState == MouseButtonState.Pressed)
                 {
-                    try { DragMove(); } catch { }
+                    try
+                    {
+                        DragMove();
+                        ClampToActiveMonitorWorkArea();
+                        SavePhysicalPosition();
+                    }
+                    catch { }
                 }
             };
 
@@ -689,7 +711,7 @@ namespace TimePulse
 
             (_pinBtn, _pinBtnIcon) = CreateHeaderIconButton(GeoPin, "Always on Top", ToggleTopmost);
             (_settingsBtn, _settingsBtnIcon) = CreateHeaderIconButton(GeoGear, "Settings", ToggleSettings);
-            var (minBtn, _) = CreateHeaderIconButton(GeoMin, "Hide to System Tray (Ctrl+Alt+T)", () => Hide());
+            var (minBtn, _) = CreateHeaderIconButton(GeoMin, "Hide to System Tray (Ctrl+Alt+T)", HideToTray);
 
             _pinBtn.Margin = new Thickness(0, 0, 2, 0);
             _settingsBtn.Margin = new Thickness(0, 0, 2, 0);
@@ -2817,6 +2839,7 @@ namespace TimePulse
         private void RestorePositionAndMonitorScale()
         {
             if (_hwnd == IntPtr.Zero) return;
+            _savePosTimer.Stop();
             _isRestoringPosition = true;
             try
             {
@@ -2825,20 +2848,34 @@ namespace TimePulse
 
                 if (_settings.HasPixelPosition)
                 {
-                    SetWindowPos(_hwnd, IntPtr.Zero, _settings.LeftPx, _settings.TopPx, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+                    int targetX = _settings.LeftPx;
+                    int targetY = _settings.TopPx;
+                    SetWindowPos(_hwnd, IntPtr.Zero, targetX, targetY, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+                    UpdateMonitorScaleForCurrentWindow();
+                    UpdateLayout();
+                    SetWindowPos(_hwnd, IntPtr.Zero, targetX, targetY, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+                    ClampToActiveMonitorWorkArea();
+                }
+                else if (_settings.HasPosition && !double.IsNaN(_settings.Left) && !double.IsNaN(_settings.Top))
+                {
+                    Left = _settings.Left;
+                    Top = _settings.Top;
+                    UpdateMonitorScaleForCurrentWindow();
+                    UpdateLayout();
+                    ClampToActiveMonitorWorkArea();
                 }
                 else
                 {
+                    UpdateMonitorScaleForCurrentWindow();
+                    UpdateLayout();
                     var mon = GetMonitorInfoForWindow();
                     GetWindowRect(_hwnd, out var r);
                     int w = r.Right - r.Left;
                     int x = mon.rcWork.Right - w - 16;
                     int y = mon.rcWork.Top + 16;
                     SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+                    ClampToActiveMonitorWorkArea();
                 }
-
-                UpdateMonitorScaleForCurrentWindow();
-                ClampToActiveMonitorWorkArea();
             }
             finally
             {
@@ -2882,6 +2919,7 @@ namespace TimePulse
             _settings.WidthDip = 380.0;
             _settings.CustomHeightDip = null;
             _settings.HasPixelPosition = false;
+            _settings.HasPosition = false;
             _settings.MonitorScalePercent[_activeMonitorKey] = 100;
             _currentScalePercent = 100;
             _uiScale.ScaleX = 1.0;
@@ -2913,17 +2951,28 @@ namespace TimePulse
 
         private void SavePhysicalPosition()
         {
-            if (_hwnd == IntPtr.Zero || Visibility != Visibility.Visible) return;
-            if (GetWindowRect(_hwnd, out var r))
+            if (_hwnd == IntPtr.Zero || _isRestoringPosition || _isResizing || !IsVisible || WindowState == WindowState.Minimized)
+                return;
+
+            bool updated = false;
+            if (GetWindowRect(_hwnd, out var r) &&
+                r.Left > -30000 && r.Top > -30000 &&
+                (r.Right - r.Left) > 50 && (r.Bottom - r.Top) > 50)
             {
                 _settings.LeftPx = r.Left;
                 _settings.TopPx = r.Top;
                 _settings.HasPixelPosition = true;
+                updated = true;
+            }
+            if (!double.IsNaN(Left) && !double.IsNaN(Top))
+            {
                 _settings.Left = Left;
                 _settings.Top = Top;
                 _settings.HasPosition = true;
-                SettingsManager.Save(_settings);
+                updated = true;
             }
+            if (updated)
+                SettingsManager.Save(_settings);
         }
 
         private MONITORINFOEX GetMonitorInfoForWindow()
