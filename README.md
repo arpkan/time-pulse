@@ -52,7 +52,7 @@ Built as a design-matched sibling app to [**AudioRoute**](https://github.com/arp
 ## What It Solves
 
 - **3 Space-Optimized World Clocks + Live Weather:** Glance at any 3 cities/time zones with tabular numerals, relative hour offsets (`Local`, `+6h`, `−9h`), `+1d`/`−1d` day-crossing badges, and live zero-API-key **Open-Meteo** weather (day/night vector glyphs, clickable `°C ↔ °F` chips, feels-like/high/low hover tooltips, and offline `timepulse-weather-cache.json` fallback). Switch instantly between **3-Col Grid** and **3-Row Strip**.
-- **Prominent `96×96` Proportionally Scaled Visual Timer Circle:** A bold radial countdown dial with centered tabular digits sits beside transport controls (`Start/Pause`, `+1m`, `↺`, `+ New`) and 1-tap presets (`5m Break`, `15m Sprint`, `25m Focus` [4× Pomodoro], `45m Deep`). Ring, inner glow, Pause button, header pill, and tray badge glide smoothly through **Emerald → Cyan → Amber → Coral/Red** purely by remaining percentage — so even a short `1m` timer starts fresh in Emerald.
+- **Prominent `96×96` Proportionally Scaled Visual Timer Circle:** A bold radial countdown dial with centered tabular digits starts and pauses the timer with one click, beside quick controls (`−1m`, `+1m`, `↺`, `+ New`) and 1-tap presets (`5m Break`, `15m Sprint`, `25m Focus` [4× Pomodoro], `45m Deep`). Ring, inner glow, header pill, and tray badge glide smoothly through **Emerald → Cyan → Amber → Coral/Red** purely by remaining percentage — so even a short `1m` timer starts fresh in Emerald.
 - **Single-Card Focus & Suite Ergonomics:** Zero side drawers, clean 3-button AudioRoute-parity header (`Pin`, smooth 8-tooth rounded Fluent `Settings` gear, `Hide to Tray`), strict locked-height scrollable Settings (`ΔH = 0 px`), free 2-axis resizing (`340–760 px`), multi-monitor physical-pixel positioning, per-monitor scaling (`85%–160%`), and global hotkey `Ctrl+Alt+T`.
 
 ---
@@ -122,10 +122,14 @@ Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on W
 ./build.ps1 -Arch all
 
 # Run built-in headless self-test suite
-.\dist\TimePulse-win-x64.exe --selftest
+Start-Process .\dist\TimePulse-win-x64.exe -ArgumentList '--selftest' -Wait -PassThru
+Get-Content "$env:TEMP\timepulse-selftest.txt"
 ```
 
-> **Quick Controls:** Press **`Ctrl+Alt+T`** anywhere to show/hide TimePulse, **`Space`** to Start/Pause the timer, **`Ctrl+R`** to reset, **`Ctrl +` / `Ctrl -` / `Ctrl 0`** to scale per monitor, **click any temperature chip** to toggle `°C ↔ °F`, **right-click any preset chip** to edit, or **double-click** the bottom/corner resize grip to reset height to Auto-fit.
+### Option 3: Run It Inside SnapDeck
+[**SnapDeck**](https://github.com/arpkan/snap-deck) hosts the whole suite in one edge rail and drawer. Click **`+`** on its rail and install TimePulse from the Module Catalog, or drop `TimePulse.Module.dll` from the [latest release](https://github.com/arpkan/time-pulse/releases/latest) into SnapDeck's `modules\` folder.
+
+> **Quick Controls:** Press **`Ctrl+Alt+T`** anywhere to show/hide TimePulse, **click the dial** or press **`Space`** to start or pause the timer, **`Ctrl+R`** to reset, **`Ctrl +` / `Ctrl -` / `Ctrl 0`** to scale per monitor, **click any temperature chip** to toggle `°C ↔ °F`, **right-click any preset chip** to edit, or **double-click** the bottom/corner resize grip to reset height to Auto-fit.
 
 ---
 
@@ -134,27 +138,30 @@ Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on W
 ```text
 time-pulse/
 ├── TimePulse.csproj                        # .NET 8 WPF multi-RID project (win-arm64; win-x64)
+├── TimePulse.Module.csproj                # Same source, built as a SnapDeck module
+├── module/                                # TimePulseSnapModule.cs: adapter for SnapDeck
 ├── build.ps1                               # Native ARM64 / x64 single-file build script
 ├── .github/workflows/build-and-release.yml # Automated CI build, --selftest & GitHub Release + SHA-256
 ├── assets/                                 # Fluent Layered Glass app/tray icons & preview screenshots
 ├── src/
-│   ├── App.cs                              # Single-instance mutex, wakeup event & 29-case --selftest
+│   ├── App.cs                              # Single-instance mutex, wakeup event & --selftest
 │   ├── ChimeSynthesizer.cs                 # In-memory 16-bit PCM WAV chimes via winmm.dll PlaySound
 │   ├── HotkeyManager.cs                    # Win32 global hotkey (Ctrl+Alt+T show/hide)
 │   ├── MainWindow.cs                       # Single-card UI, 96×96 dial, locked Settings & floating popovers
 │   ├── Models.cs                           # Time zone, weather, preset, timer & settings models
 │   ├── SettingsManager.cs                  # Atomic portable timepulse-settings.json & Windows Startup key
 │   ├── ThemePalette.cs                     # Suite-unified Dark/Light palettes, scrim & 8-color swatches
-│   ├── TimerEngine.cs                      # Drift-free UTC countdown & v1.4 proportional RGB interpolation
+│   ├── TimerEngine.cs                      # Drift-free UTC countdown & proportional RGB interpolation
 │   ├── TrayIconManager.cs                  # Cached tri-state NotifyIcon & quick-start context menu
 │   ├── WeatherService.cs                   # Zero-API-key Open-Meteo Forecast/Geocoding client & cache
 │   └── WorldClockService.cs                # Built-in 60+ city catalog, TimeZoneInfo & offset/day-delta math
 └── docs/
-    ├── time-pulse-spec-v1.html             # Full architecture & UX specification (v1.5)
-    └── time-pulse-ui-v1.html               # Interactive browser-based UI design doc (v1.5)
+    ├── time-pulse-spec-v1.html             # Full architecture & UX specification
+    └── time-pulse-ui-v1.html               # Interactive browser-based UI design doc
 ```
 
 ### Companion Apps
+- [**SnapDeck**](https://github.com/arpkan/snap-deck) (`Ctrl+Alt+D`) — Host app that shows all four widgets together in one edge rail and drawer, with pop-out windows and saved dashboard layouts.
 - [**AudioRoute**](https://github.com/arpkan/audio-route) (`Ctrl+Alt+M`) — Floating widget for 1-tap system audio switching and isolated per-app speaker & mic routing.
 - [**CamTune**](https://github.com/arpkan/cam-tune) (`Ctrl+Alt+N`) — Floating widget for live webcam control (focus, exposure, white balance, presets, auto-restore, and side-docked live preview).
 - [**CalQuick**](https://github.com/arpkan/cal-quick) (`Ctrl+Alt+K`) — Floating month calendar widget with natural-text quick-add, side-docked Day Agenda, Outlook/Google sync, and Public Holidays / `.ics` feeds.
