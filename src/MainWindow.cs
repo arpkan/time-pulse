@@ -134,9 +134,14 @@ namespace TimePulse
         private Path _timerRingArc = null!;
         private TextBlock _timerDigitsText = null!;
         private TextBlock _timerSubText = null!;
-        private Button _timerCtaBtn = null!;
-        private TextBlock _timerCtaLabel = null!;
         private WrapPanel _presetsWrap = null!;
+        private Grid _mainViewRootGrid = null!;
+        private Border _timerCard = null!;
+        private Grid _timerGrid = null!;
+        private ColumnDefinition _timerGridSpacerCol = null!;
+        private Grid _timerRightStack = null!;
+        private StackPanel _compactTimerBtns = null!;
+        private bool _embeddedCompactMode;
 
         // Locked-Height Settings subview (outer card sits inside _mainScroll so scrollbar renders outside the Settings card)
         private Border _settingsView = null!;
@@ -406,6 +411,69 @@ namespace TimePulse
             _lastRenderSignature = string.Empty;
             RefreshMainView();
             if (_embeddedSettingsHost != null) RebuildSettingsBody();
+        }
+
+        internal void SetEmbeddedCompactMode(bool isCompact)
+        {
+            if (!_isEmbeddedHost) return;
+            bool changed = _embeddedCompactMode != isCompact;
+            _embeddedCompactMode = isCompact;
+            ApplyMainViewCompactLayout();
+            if (changed)
+                RebuildZoneCards();
+        }
+
+        private void ApplyMainViewCompactLayout()
+        {
+            if (_mainViewRootGrid == null || _zonesHostBorder == null || _timerCard == null) return;
+
+            _mainViewRootGrid.ColumnDefinitions.Clear();
+            _mainViewRootGrid.RowDefinitions.Clear();
+
+            if (_embeddedCompactMode)
+            {
+                // Single-row compact layout preserving exact city tile aspect ratio:
+                // [Local City Tile (fixed ~116 DIP, vertically centered)] [8] [Timer Card (*, circle + -1m/+1m/Reset centered)]
+                _mainViewRootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                _mainViewRootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+                _mainViewRootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                _mainViewRootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+                Grid.SetRow(_zonesHostBorder, 0);
+                Grid.SetColumn(_zonesHostBorder, 0);
+                _zonesHostBorder.Width = 116;
+                _zonesHostBorder.VerticalAlignment = VerticalAlignment.Center;
+
+                Grid.SetRow(_timerCard, 0);
+                Grid.SetColumn(_timerCard, 2);
+                _timerCard.Padding = new Thickness(8, 6, 8, 6);
+                if (_timerGrid != null) _timerGrid.HorizontalAlignment = HorizontalAlignment.Center;
+
+                if (_timerGridSpacerCol != null) _timerGridSpacerCol.Width = new GridLength(8);
+                if (_timerRightStack != null) _timerRightStack.Visibility = Visibility.Collapsed;
+                if (_compactTimerBtns != null) _compactTimerBtns.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                _mainViewRootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                _mainViewRootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                _mainViewRootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
+                _mainViewRootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+                Grid.SetRow(_zonesHostBorder, 0);
+                Grid.SetColumn(_zonesHostBorder, 0);
+                _zonesHostBorder.Width = double.NaN;
+                _zonesHostBorder.VerticalAlignment = VerticalAlignment.Top;
+
+                Grid.SetRow(_timerCard, 2);
+                Grid.SetColumn(_timerCard, 0);
+                _timerCard.Padding = new Thickness(10);
+                if (_timerGrid != null) _timerGrid.HorizontalAlignment = HorizontalAlignment.Stretch;
+
+                if (_timerGridSpacerCol != null) _timerGridSpacerCol.Width = new GridLength(12);
+                if (_timerRightStack != null) _timerRightStack.Visibility = Visibility.Visible;
+                if (_compactTimerBtns != null) _compactTimerBtns.Visibility = Visibility.Collapsed;
+            }
         }
 
         internal void InvokeEmbeddedHeaderPillClick()
@@ -892,7 +960,9 @@ namespace TimePulse
 
         private Grid BuildMainView()
         {
-            var g = new Grid();
+            _mainViewRootGrid = new Grid();
+            var g = _mainViewRootGrid;
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -912,18 +982,21 @@ namespace TimePulse
             g.Children.Add(_zonesHostBorder);
 
             // Bottom Card: Prominent 96x96 DIP Visual Timer Dial + Right-Hand Controls & 1-Tap Presets
-            var timerCard = new Border
+            _timerCard = new Border
             {
                 CornerRadius = new CornerRadius(12),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10)
             };
+            var timerCard = _timerCard;
             timerCard.SetResourceReference(Border.BackgroundProperty, "BrushSectionBg");
             timerCard.SetResourceReference(Border.BorderBrushProperty, "BrushSectionBorder");
 
-            var timerGrid = new Grid();
+            _timerGrid = new Grid();
+            var timerGrid = _timerGrid;
             timerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            timerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            _timerGridSpacerCol = new ColumnDefinition { Width = new GridLength(12) };
+            timerGrid.ColumnDefinitions.Add(_timerGridSpacerCol);
             timerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             // Left: 96x96 Radial Visual Timer Dial
@@ -990,20 +1063,18 @@ namespace TimePulse
             Grid.SetColumn(_timerDialBtn, 0);
             timerGrid.Children.Add(_timerDialBtn);
 
-            // Right: Transport Controls + 1-Tap Presets
-            var rightStack = new Grid();
+            // Right: Full-Mode Transport Controls + 1-Tap Presets
+            _timerRightStack = new Grid();
+            var rightStack = _timerRightStack;
             rightStack.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             rightStack.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
             rightStack.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             var transportDock = new DockPanel { LastChildFill = false };
 
-            _timerCtaBtn = CreateFlatButton(new CornerRadius(8), new Thickness(10, 4, 10, 4));
-            _timerCtaBtn.Margin = new Thickness(0, 0, 4, 0);
-            _timerCtaBtn.Click += (_, _) => ToggleStartPause();
-            _timerCtaLabel = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold };
-            _timerCtaBtn.Content = _timerCtaLabel;
-            transportDock.Children.Add(_timerCtaBtn);
+            var sub1mBtn = CreateControlButton("−1m", "Subtract 1 minute", () => ExtendTimer(-60));
+            sub1mBtn.Margin = new Thickness(0, 0, 4, 0);
+            transportDock.Children.Add(sub1mBtn);
 
             var add1mBtn = CreateControlButton("+1m", "Add +1 minute", () => ExtendTimer(60));
             add1mBtn.Margin = new Thickness(0, 0, 4, 0);
@@ -1050,6 +1121,41 @@ namespace TimePulse
 
             Grid.SetColumn(rightStack, 2);
             timerGrid.Children.Add(rightStack);
+
+            // Compact-Mode Side Controls (stacked -1m / +1m / Reset beside tappable circle)
+            _compactTimerBtns = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                VerticalAlignment = VerticalAlignment.Center,
+                Width = 46,
+                Visibility = Visibility.Collapsed
+            };
+            var cSubBtn = CreateControlButton("−1m", "Subtract 1 minute", () => ExtendTimer(-60));
+            cSubBtn.Height = 26;
+            cSubBtn.Padding = new Thickness(4, 0, 4, 0);
+            cSubBtn.Margin = new Thickness(0, 0, 0, 4);
+            _compactTimerBtns.Children.Add(cSubBtn);
+
+            var cAddBtn = CreateControlButton("+1m", "Add +1 minute", () => ExtendTimer(60));
+            cAddBtn.Height = 26;
+            cAddBtn.Padding = new Thickness(4, 0, 4, 0);
+            cAddBtn.Margin = new Thickness(0, 0, 0, 4);
+            _compactTimerBtns.Children.Add(cAddBtn);
+
+            var cResetBtn = CreateFlatButton(new CornerRadius(8), new Thickness(0));
+            cResetBtn.Height = 26;
+            cResetBtn.ToolTip = "Reset timer (Ctrl+R)";
+            cResetBtn.SetResourceReference(Control.BackgroundProperty, "BrushControlBg");
+            cResetBtn.SetResourceReference(Control.BorderBrushProperty, "BrushControlBorder");
+            cResetBtn.BorderThickness = new Thickness(1);
+            var cResetIcon = MakeVectorIcon(GeoReset, 13, 1.8);
+            cResetIcon.SetResourceReference(Shape.StrokeProperty, "BrushTextSecondary");
+            cResetBtn.Content = cResetIcon;
+            cResetBtn.Click += (_, _) => ResetTimer();
+            _compactTimerBtns.Children.Add(cResetBtn);
+
+            Grid.SetColumn(_compactTimerBtns, 2);
+            timerGrid.Children.Add(_compactTimerBtns);
 
             timerCard.Child = timerGrid;
             Grid.SetRow(timerCard, 2);
@@ -1156,7 +1262,15 @@ namespace TimePulse
             _lastRenderSignature = string.Empty;
             bool isRows = string.Equals(_settings.ClockLayout, "Rows", StringComparison.OrdinalIgnoreCase);
 
-            if (isRows)
+            if (_embeddedCompactMode)
+            {
+                int homeIdx = _settings.TimeZones.IndexOf(home);
+                if (homeIdx < 0) homeIdx = 0;
+                var tileCard = BuildZoneTileElement(home, homeIdx, utcNow, home);
+                tileCard.VerticalAlignment = VerticalAlignment.Center;
+                _zonesHostGrid.Children.Add(tileCard);
+            }
+            else if (isRows)
             {
                 var stack = new StackPanel();
                 for (int i = 0; i < _settings.TimeZones.Count; i++)
@@ -1589,6 +1703,13 @@ namespace TimePulse
                 {
                     RebuildZoneCards();
                 }
+                else if (_embeddedCompactMode && _liveClockTexts.Count == 1)
+                {
+                    var local = WorldClockService.GetTimeInZone(utcNow, GetHomeZone());
+                    string formatted = WorldClockService.FormatClock(local, _settings.Use24HourClock, _settings.ShowSeconds);
+                    if (!string.Equals(_liveClockTexts[0].Text, formatted, StringComparison.Ordinal))
+                        _liveClockTexts[0].Text = formatted;
+                }
                 else if (_liveClockTexts.Count == _settings.TimeZones.Count)
                 {
                     for (int i = 0; i < _settings.TimeZones.Count; i++)
@@ -1663,35 +1784,14 @@ namespace TimePulse
                 else _timerDigitsText.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
 
                 _timerSubText.Foreground = strokeBrush;
+                string phaseLbl = snap.Phase == TimerPhase.Break ? "Break" : ShortPresetLabel(snap.PresetName);
                 _timerSubText.Text = snap.Status switch
                 {
-                    TimerStatus.Done => _settings.CountOvertime ? $"+{TimerEngine.FormatCountdown(snap.OvertimeSeconds)}" : "Done!",
-                    TimerStatus.Paused => "Paused",
-                    _ => snap.Phase == TimerPhase.Break ? "Break" : ShortPresetLabel(snap.PresetName)
+                    TimerStatus.Done => _settings.CountOvertime ? $"+{TimerEngine.FormatCountdown(snap.OvertimeSeconds)}" : "↺ Done",
+                    TimerStatus.Paused => "▶ Paused",
+                    TimerStatus.Running => $"❚❚ {phaseLbl}",
+                    _ => $"▶ {phaseLbl}"
                 };
-
-                // Start / Pause / Resume / Again CTA
-                if (snap.Status == TimerStatus.Running)
-                {
-                    _timerCtaBtn.Background = fillBrush;
-                    _timerCtaBtn.BorderBrush = strokeBrush;
-                    _timerCtaBtn.BorderThickness = new Thickness(1);
-                    _timerCtaLabel.Foreground = strokeBrush;
-                    _timerCtaLabel.Text = "⏸ Pause";
-                }
-                else
-                {
-                    _timerCtaBtn.SetResourceReference(Control.BackgroundProperty, "BrushAccent");
-                    _timerCtaBtn.SetResourceReference(Control.BorderBrushProperty, "BrushAccent");
-                    _timerCtaBtn.BorderThickness = new Thickness(1);
-                    _timerCtaLabel.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccentFg");
-                    _timerCtaLabel.Text = snap.Status switch
-                    {
-                        TimerStatus.Paused => "▶ Resume",
-                        TimerStatus.Done => "↺ Again",
-                        _ => "▶ Start"
-                    };
-                }
             }
 
             // Tri-state system tray icon + live tooltip (only push to NotifyIcon when changed)
@@ -1821,11 +1921,21 @@ namespace TimePulse
             UpdateLiveTimerAndClocks();
         }
 
-        private void ExtendTimer(int addSec)
+        private void ExtendTimer(int deltaSec)
         {
-            _timer.Extend(addSec);
-            HideToast();
-            ShowToast($"Added +{Math.Max(1, addSec / 60)}m to timer", null, 2200);
+            if (deltaSec == 0) return;
+            if (deltaSec > 0)
+            {
+                _timer.Extend(deltaSec);
+                HideToast();
+                ShowToast($"Added +{Math.Max(1, deltaSec / 60)}m to timer", null, 2200);
+            }
+            else
+            {
+                _timer.Adjust(deltaSec);
+                HideToast();
+                ShowToast($"Subtracted −{Math.Max(1, Math.Abs(deltaSec) / 60)}m from timer", null, 2200);
+            }
             UpdateLiveTimerAndClocks();
         }
 

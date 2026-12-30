@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Interactive UI Design (v1.5)</title>
+  <title>TimePulse — Interactive UI Design (v1.6)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     body {
@@ -178,14 +178,14 @@
     <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg font-semibold text-[var(--foreground)]">TimePulse — Interactive UI Design (v1.5)</h1>
-          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">Single-Card · 3 World Clocks + Live Weather + Proportional Visual Timer</span>
+          <h1 class="text-lg font-semibold text-[var(--foreground)]">TimePulse — Interactive UI Design (v1.6)</h1>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">Single-Card · 3 World Clocks + Live Weather + Proportional Visual Timer · App v1.3.0</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)]">
           Streamlined single-card floating widget matching <strong class="text-[var(--foreground)]">AudioRoute</strong>, <strong class="text-[var(--foreground)]">CamTune</strong>, and <strong class="text-[var(--foreground)]">CalQuick</strong>: <strong class="text-[var(--foreground)]">3 space-optimized World Clock + Live Weather cards</strong>, an enlarged <strong class="text-[var(--foreground)]"><code>96×96</code> visual timer circle</strong> whose color scales proportionally to total duration (so even a <code>1m</code> timer glides smoothly from Emerald → Cyan → Amber → Coral/Red), 1-tap presets, and strict locked-height scrollable Settings.
         </p>
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
-          <a href="./time-pulse-spec-v1.html" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Specification v1.5 →</a>
+          <a href="./time-pulse-spec-v1.html" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Specification v1.7 →</a>
           <span class="text-xs text-[var(--muted-foreground)]">·</span>
           <span class="text-xs text-[var(--muted-foreground)]">Try <strong>▶ Demo 1m Timer</strong> to watch a short 60s timer start in Emerald and blend smoothly through every color!</span>
         </div>
@@ -386,11 +386,15 @@
     <footer class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Document Change Log</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">Current: v1.5</span>
+        <span class="text-xs text-[var(--muted-foreground)]">Current: v1.6</span>
       </div>
       <div class="space-y-2 text-xs">
         <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
-          <span class="font-mono font-semibold text-[var(--primary)] shrink-0">v1.5 · 2026-12-29</span>
+          <span class="font-mono font-semibold text-[var(--primary)] shrink-0">v1.6 · 2026-12-30</span>
+          <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Unified Tap-Circle Controls &amp; <code>−1m</code> Adjustment (App v1.3.0):</strong> Removed the separate <code>▶ Start / ⏸ Pause</code> CTA button, added a live <code>▶</code>/<code>❚❚</code>/<code>↺</code> state cue directly inside the tappable <code>96×96</code> countdown circle, and replaced the transport bar with <code>−1m</code>, <code>+1m</code>, <code>↻</code> Reset, and <code>+ New</code> (matching SnapDeck's single-row Compact Mode).</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--muted-foreground)] shrink-0">v1.5 · 2026-12-29</span>
           <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Suite Parity &amp; Preset Editor Sync (App v1.1.0):</strong> Added <strong class="text-[var(--foreground)]">Start Minimized to Tray</strong> (with last-visibility restore) in Settings, moved Settings scrolling to the shared outer Fluent scrollbar matching AudioRoute/CamTune/CalQuick, added the <code>1m</code> quick chip and inline Pomodoro preset chips (<code>5m · 4×</code>, <code>10m · 2×</code>, <code>5m · 2×</code>, <code>10m · 4×</code>) inside a scrollable modal container, and synced city catalog docs to <code>60+</code> offline cities.</span>
         </div>
         <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
@@ -879,18 +883,28 @@
       render();
     }
 
-    function extendTimer(addSec) {
+    function extendTimer(deltaSec) {
+      if (deltaSec === 0) return;
+      if (deltaSec < 0) {
+        if (state.timer.status === 'done') return;
+        const nextRem = Math.max(10, state.timer.remainingSec + deltaSec);
+        state.timer.remainingSec = nextRem;
+        if (state.timer.status === 'idle') state.timer.totalSec = nextRem;
+        showToast(`Subtracted −${Math.max(1, Math.round(Math.abs(deltaSec) / 60))}m from timer`, [], 2200);
+        render();
+        return;
+      }
       if (state.timer.status === 'done') {
         state.timer.status = 'running';
-        state.timer.remainingSec = addSec;
-        state.timer.totalSec = addSec;
+        state.timer.remainingSec = deltaSec;
+        state.timer.totalSec = deltaSec;
         state.timer.overtimeSec = 0;
         hideToast();
       } else {
-        state.timer.remainingSec += addSec;
-        state.timer.totalSec += addSec;
+        state.timer.remainingSec += deltaSec;
+        state.timer.totalSec += deltaSec;
       }
-      showToast(`Added +${Math.round(addSec / 60)}m to timer`, [], 2200);
+      showToast(`Added +${Math.round(deltaSec / 60)}m to timer`, [], 2200);
       render();
     }
 
@@ -1510,22 +1524,14 @@
         `;
       }).join('');
 
+      const phaseLbl = preset.name.replace(/^\d+m\s*/i, '') || vc.tier;
       const circleSubLabel = t.status === 'done'
-        ? (state.overtimeEnabled ? `+${formatTimer(t.overtimeSec)}` : 'Done!')
+        ? (state.overtimeEnabled ? `+${formatTimer(t.overtimeSec)}` : '↺ Done')
         : t.status === 'paused'
-          ? 'Paused'
-          : (preset.name.replace(/^\d+m\s*/i, '') || vc.tier);
-
-      const mainCtaStyle = t.status === 'running'
-        ? `background:${vc.bg};color:${vc.stroke};border:1px solid ${vc.stroke};`
-        : 'background:var(--w-accent);color:var(--w-accent-fg);border:1px solid var(--w-accent);';
-      const mainCtaLabel = t.status === 'running'
-        ? `${SVG.pause}<span>Pause</span>`
-        : t.status === 'paused'
-          ? `${SVG.play}<span>Resume</span>`
-          : t.status === 'done'
-            ? `${SVG.reset}<span>Again</span>`
-            : `${SVG.play}<span>Start</span>`;
+          ? '▶ Paused'
+          : t.status === 'running'
+            ? `❚❚ ${phaseLbl}`
+            : `▶ ${phaseLbl}`;
 
       body.innerHTML = `
         <!-- TOP CARD: SPACE-OPTIMIZED 3-ZONE CLOCKS + LIVE WEATHER -->
@@ -1560,10 +1566,9 @@
             <!-- Transport Bar -->
             <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-1">
-                <button id="timer-cta-btn" onclick="toggleStartPause()" class="btn-semantic inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer" style="${mainCtaStyle}">
-                  ${mainCtaLabel}
-                </button>
-                <button onclick="extendTimer(60)" title="Add +1 minute" class="btn-semantic px-1.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                <button onclick="extendTimer(-60)" title="Subtract 1 minute" class="btn-semantic px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                  style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);">−1m</button>
+                <button onclick="extendTimer(60)" title="Add +1 minute" class="btn-semantic px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer"
                   style="background:var(--w-control);color:var(--w-text);border:1px solid var(--w-control-border);">+1m</button>
                 <button onclick="resetTimer()" title="Reset timer" class="btn-semantic w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer"
                   style="background:var(--w-control);color:var(--w-muted);border:1px solid var(--w-control-border);">${SVG.reset}</button>
@@ -1593,7 +1598,6 @@
       const arc = document.getElementById('timer-ring-arc');
       const dialBtn = document.getElementById('timer-dial-btn');
       const sub = document.getElementById('timer-substatus');
-      const ctaBtn = document.getElementById('timer-cta-btn');
       const t = state.timer;
       const vc = getTimerVisualColor(t);
       const remRatio = t.totalSec > 0 ? Math.max(0, Math.min(1, t.remainingSec / t.totalSec)) : 0;
@@ -1615,11 +1619,6 @@
       if (sub) {
         sub.style.color = vc.stroke;
         if (t.status === 'done' && state.overtimeEnabled) sub.textContent = `+${formatTimer(t.overtimeSec)}`;
-      }
-      if (ctaBtn && t.status === 'running') {
-        ctaBtn.style.background = vc.bg;
-        ctaBtn.style.color = vc.stroke;
-        ctaBtn.style.borderColor = vc.stroke;
       }
       renderHeader();
       renderTrayStatusOnly();

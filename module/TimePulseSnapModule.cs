@@ -15,7 +15,7 @@ namespace TimePulse
         public int ContractApiVersion => SnapContractVersion.Current;
         public string Id => "timepulse";
         public string DisplayName => "TimePulse";
-        public string Version => "1.2.2";
+        public string Version => "1.3.0";
         public string DefaultHotkey => "Ctrl+Alt+T";
         public string AccentColorHex => "#FB923C";
         public bool SupportsSideDrawer => false;
@@ -79,6 +79,8 @@ namespace TimePulse
         public FrameworkElement? CreateSettingsView() => _hostWindow?.DetachEmbeddedSettingsView();
 
         public void ApplyTheme(bool isLight) => _hostWindow?.ApplyEmbeddedTheme(isLight);
+
+        public void SetCompactMode(bool isCompact) => _hostWindow?.SetEmbeddedCompactMode(isCompact);
 
         public void OnHeaderPillClicked() => _hostWindow?.InvokeEmbeddedHeaderPillClick();
 

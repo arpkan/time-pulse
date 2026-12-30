@@ -138,6 +138,37 @@ namespace TimePulse
             }
         }
 
+        public void Adjust(int deltaSeconds, DateTimeOffset? utcNow = null)
+        {
+            if (deltaSeconds == 0) return;
+            if (deltaSeconds > 0)
+            {
+                Extend(deltaSeconds, utcNow);
+                return;
+            }
+            if (_status == TimerStatus.Done) return;
+
+            var now = utcNow ?? DateTimeOffset.UtcNow;
+            TimeSpan currentRem = (_status == TimerStatus.Running && _targetEndUtc.HasValue)
+                ? (_targetEndUtc.Value - now)
+                : _remaining;
+            if (currentRem < TimeSpan.Zero) currentRem = TimeSpan.Zero;
+
+            double nextSec = Math.Max(10.0, currentRem.TotalSeconds + deltaSeconds);
+            _remaining = TimeSpan.FromSeconds(nextSec);
+
+            if (_status == TimerStatus.Idle)
+            {
+                _totalSeconds = Math.Max(10, (int)Math.Ceiling(nextSec));
+            }
+            else
+            {
+                _totalSeconds = Math.Max(_totalSeconds, (int)Math.Ceiling(nextSec));
+                if (_status == TimerStatus.Running && _targetEndUtc.HasValue)
+                    _targetEndUtc = now.Add(_remaining);
+            }
+        }
+
         public bool Tick(DateTimeOffset? utcNow = null)
         {
             var now = utcNow ?? DateTimeOffset.UtcNow;

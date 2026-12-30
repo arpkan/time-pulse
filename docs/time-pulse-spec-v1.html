@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Specification v1.5</title>
+  <title>TimePulse — Specification v1.7</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -192,14 +192,14 @@
 <body>
   <div class="container">
     <header>
-      <h1>TimePulse — Specification v1.5</h1>
+      <h1>TimePulse — Specification v1.7</h1>
       <div class="badges">
-        <span class="badge success"><strong>Status:</strong> Complete Standalone Specification (v1.5)</span>
+        <span class="badge success"><strong>Status:</strong> Implemented &amp; QA-Verified (v1.7 · App v1.3.0)</span>
         <span class="badge accent"><strong>Target:</strong> Windows 11 Native ARM64 &amp; x64</span>
         <span class="badge"><strong>Stack:</strong> C# + WPF (.NET 8)</span>
         <span class="badge"><strong>Design Family:</strong> AudioRoute · CamTune · CalQuick Suite</span>
         <span class="badge"><strong>Updated:</strong> 2026-12-29</span>
-        <a class="nav-link primary" href="./time-pulse-ui-v1.html">Interactive UI Design v1.5 →</a>
+        <a class="nav-link primary" href="./time-pulse-ui-v1.html">Interactive UI Design v1.6 →</a>
       </div>
     </header>
 
@@ -226,7 +226,7 @@
       </p>
       <ol>
         <li><strong>3 Customizable World Time Zones + Live Weather (Space-Optimized):</strong> Displays any three user-selected cities/time zones with crisp tabular numerals, live per-city weather (day/night vector glyph + clickable <code>°C/°F</code> temperature + feels-like &amp; high/low hover tooltip via zero-API-key <strong>Open-Meteo</strong>), relative hour offsets (<code>Local</code>, <code>+6h</code>, <code>−9h</code>), and <code>+1d</code> / <code>−1d</code> day-crossing badges—selectable between a space-balanced <strong>3-Col Grid</strong> and an expanded-width <strong>3-Row Strip</strong>.</li>
-        <li><strong>Prominent <code>96×96 DIP</code> Proportionally Scaled Visual Timer + 1-Tap Presets:</strong> A bold radial countdown circle with digits centered inside smoothly RGB-interpolates its color purely by percentage of total duration remaining (<strong>Emerald 100%–55% → Cyan 38% → Amber 22% → Coral/Red ≤8%</strong>, with no hardcoded 60-second red cutoff so even a <code>1m</code> timer starts fresh in Emerald), paired horizontally beside transport controls (<code>Start/Pause</code>, <code>+1m</code>, <code>↺</code>, <code>+ New</code>) and 1-tap preset chips (e.g., <code>5m Break</code>, <code>15m Sprint</code>, <code>25m Focus</code>, <code>45m Deep</code>).</li>
+        <li><strong>Prominent <code>96×96 DIP</code> Proportionally Scaled Visual Timer + 1-Tap Presets:</strong> A bold tappable radial countdown circle with digits and a live <code>▶</code>/<code>❚❚</code>/<code>↺</code> state cue centered inside smoothly RGB-interpolates its color purely by percentage of total duration remaining (<strong>Emerald 100%–55% → Cyan 38% → Amber 22% → Coral/Red ≤8%</strong>, with no hardcoded 60-second red cutoff so even a <code>1m</code> timer starts fresh in Emerald), paired horizontally beside compact adjustment controls (<code>−1m</code>, <code>+1m</code>, <code>↺</code>, <code>+ New</code>) and 1-tap preset chips (e.g., <code>5m Break</code>, <code>15m Sprint</code>, <code>25m Focus</code>, <code>45m Deep</code>).</li>
         <li><strong>Steady, Single-Card Simplicity:</strong> No redundant side drawers; clicking <strong>Settings</strong> strictly locks the card to its exact main-card height (<code>DeltaH = 0 px</code>) inside a shared outer slim vertical <code>ScrollViewer</code> (matching AudioRoute, CamTune, and CalQuick) while blocking unintended maximize; all popovers (City Picker, Create/Edit Preset, 8-Color Swatch) float inside a scrollable click-away scrim (<code>DeltaY = 0 px</code>).</li>
         <li><strong>100% Suite Visual &amp; Ergonomic Parity:</strong> Identical Windows 11 Fluent Dark/Light palette, <code>Segoe UI Variable Text</code> typography, <code>380 px</code> default width, 3 crisp <code>32×32 DIP</code> AudioRoute-parity header buttons with the smooth 8-tooth rounded Fluent gear, per-monitor remembered scaling (<code>85%–160%</code>), physical-pixel multi-monitor persistence, free 2-axis WPF <code>Thumb</code> resizing, and zero third-party NuGet dependencies.</li>
       </ol>
@@ -359,8 +359,8 @@
         <li><strong>Left — Prominent <code>96×96 DIP</code> Radial Visual Timer Circle:</strong>
           <ul>
             <li>Large vector circular countdown ring (<code>radius = 41 DIP</code>, <code>StrokeThickness = 6.5</code>, rounded end caps) draining smoothly clockwise from <code>100% → 0%</code> remaining over a soft radial tinted inner circle background.</li>
-            <li><strong>Centered Countdown Readout Inside the Ring:</strong> Bold <code>19 px</code> tabular <code>MM:SS</code> (automatically scaling to <code>15.5 px</code> for <code>H:MM:SS</code>) directly above a crisp <code>10 px</code> SemiBold preset/state sublabel (<code>Sprint</code>, <code>Paused</code>, <code>+00:14</code>). Clicking anywhere on the dial toggles Start/Pause.</li>
-            <li><strong>Proportional Duration-Scaled Smooth Color Interpolation (Synced across Ring, Inner Glow, Pause CTA, Header Pill &amp; Tray Dot):</strong>
+            <li><strong>Centered Countdown Readout Inside the Ring:</strong> Bold <code>19 px</code> tabular <code>MM:SS</code> (automatically scaling to <code>15.5 px</code> for <code>H:MM:SS</code>) directly above a crisp <code>10 px</code> SemiBold preset/state sublabel with a live play/pause state cue (<code>▶ Sprint</code> when idle, <code>❚❚ Sprint</code> while running, <code>▶ Paused</code> when paused, <code>+00:14</code> or <code>↺ Done</code> on completion). Clicking anywhere on the dial toggles Start/Pause (eliminating any redundant Start/Pause CTA button).</li>
+            <li><strong>Proportional Duration-Scaled Smooth Color Interpolation (Synced across Ring, Inner Glow, Header Pill &amp; Tray Dot):</strong>
               <p style="margin:6px 0 8px;">
                 Color transitions are driven <strong>strictly by remaining ratio</strong> <code>r = RemainingSec / TotalSec</code> (<code>1.0 → 0.0</code>) with <strong>linear RGB interpolation</strong> between theme-aware Dark/Light anchor stops—removing any fixed <code>≤ 60 s</code> cutoff so short timers (such as <code>1m</code> or <code>30 s</code>) start fresh in <strong>Emerald</strong> and glide through the exact same visual progression as a <code>15m</code> or <code>60m</code> session. The gentle urgency pulse scales proportionally as well: <code>PulseSec = Clamp(Round(TotalSec × 0.05), 3 s, 15 s)</code> (final <code>5%</code>, clamped between <code>3 s</code> and <code>15 s</code>).
               </p>
@@ -441,7 +441,7 @@
         </li>
         <li><strong>Right — Compact Transport Bar &amp; 1-Tap Productivity Presets:</strong>
           <ul>
-            <li><strong>Top Row (Transport + Creator):</strong> Primary pill button (<code>▶ Start</code> / <code>⏸ Pause</code> / <code>▶ Resume</code> / <code>↺ Again</code>, smoothly tinted to the live interpolated timer color while running), compact <code>+1m</code> quick-extend chip, <code>28×28</code> <code>↺</code> Reset icon button, and right-aligned <code>+ New</code> accent pill.</li>
+            <li><strong>Top Row (Adjustment + Creator):</strong> Compact <code>−1m</code> and <code>+1m</code> quick-adjust chips (<code>TimerEngine.Adjust(-60)</code> clamping safely at <code>≥ 10 s</code>; <code>+1m</code> extending cleanly), <code>28×26</code> <code>↺</code> Reset icon button, and right-aligned <code>+ New</code> accent pill — letting the tappable <code>96×96 DIP</code> countdown circle act as the single unmistakable Start/Pause control in both Full and Compact modes.</li>
             <li><strong>Bottom Area (1-Tap Preset Chips):</strong> Separated by a <code>1 px</code> <code>BrushSectionBorder</code> hairline; <code>WrapPanel</code> of saved presets (default shipped: <code>5m Break</code>, <code>15m Sprint</code>, <code>25m Focus</code> [4× Pomodoro with 5m break], <code>45m Deep</code>). Clicking a chip immediately starts that timer (when Auto-Start is ON); right-clicking edits; hover reveals <code>×</code> delete with a <code>4.5 s</code> <strong>Undo</strong> toast.</li>
             <li><strong>Floating Create/Edit Timer Preset Popover (<code>+ New</code>):</strong> Opens over the click-away scrim inside a slim scrollable modal container (<code>DeltaH = 0 px</code>, <code>DeltaY = 0 px</code>) with Preset Name (<code>MaxLength = 20</code>, visible placeholder), quick-duration chips (<code>1m · 5m · 10m · 15m · 25m · 45m · 60m</code>), numeric <code>Min</code> (<code>0–180</code>) &amp; <code>Sec</code> (<code>0–59</code>), optional Pomodoro Break toggle preserving existing custom break/cycle settings with quick-select chips (<code>5m · 4×</code>, <code>10m · 2×</code>, <code>5m · 2×</code>, <code>10m · 4×</code>), 8-color dot picker, and <code>Save</code> / <code>Save &amp; Start</code>.</li>
           </ul>
@@ -687,16 +687,27 @@
             <tr><td><code>src/Models.cs</code></td><td>DTOs: <code>TimeZoneSlot</code> (with nullable <code>Latitude</code>, <code>Longitude</code>), <code>ZoneWeatherSnapshot</code>, <code>TimerPreset</code>, <code>TimerStateSnapshot</code>, <code>WidgetSettings</code>.</td></tr>
             <tr><td><code>src/WorldClockService.cs</code></td><td>Built-in 60+ offline city catalog (with coordinates &amp; IANA IDs) + full <code>TimeZoneInfo.GetSystemTimeZones()</code> search, live formatting (<code>24h</code>/<code>12h</code>, seconds), relative offset &amp; day-delta calculation.</td></tr>
             <tr><td><code>src/WeatherService.cs</code></td><td>Zero-API-key Open-Meteo Forecast (batched multi-coordinate call) &amp; Geocoding REST client via <code>HttpClient</code> + <code>System.Text.Json</code>, <code>SemaphoreSlim</code> refresh serialization, WMO mapping, and <code>timepulse-weather-cache.json</code> persistence.</td></tr>
-            <tr><td><code>src/TimerEngine.cs</code></td><td>Drift-free <code>DateTimeOffset.UtcNow</code> countdown engine, proportional RGB color interpolator (<code>100%–55%</code> Emerald → <code>38%</code> Cyan → <code>22%</code> Amber → <code>≤8%</code> Coral/Red) + scaled final-5% pulse (<code>3–15 s</code>), Pomodoro Focus/Break state machine, <code>+1m</code>/<code>+5m</code> extension, overtime counter, and sleep-resume handling.</td></tr>
+            <tr><td><code>src/TimerEngine.cs</code></td><td>Drift-free <code>DateTimeOffset.UtcNow</code> countdown engine, proportional RGB color interpolator (<code>100%–55%</code> Emerald → <code>38%</code> Cyan → <code>22%</code> Amber → <code>≤8%</code> Coral/Red) + scaled final-5% pulse (<code>3–15 s</code>), Pomodoro Focus/Break state machine, <code>−1m</code>/<code>+1m</code>/<code>+5m</code> adjustment (<code>Adjust</code>/<code>Extend</code>), overtime counter, and sleep-resume handling.</td></tr>
             <tr><td><code>src/ChimeSynthesizer.cs</code></td><td>In-memory 16-bit PCM WAV generator (<code>Chime</code>, <code>Bell</code>, <code>Pulse</code>) + unmanaged-buffer Win32 <code>winmm.dll</code> <code>PlaySound(IntPtr)</code> wrapper with clean <code>Stop()</code> disposal.</td></tr>
             <tr><td><code>src/SettingsManager.cs</code></td><td>Pure portable atomic JSON persistence in <code>timepulse-settings.json</code> directly beside <code>TimePulse.exe</code> (no <code>%APPDATA%</code> fallback or legacy migration), schema normalization, and Windows <code>Run</code> registry toggle.</td></tr>
             <tr><td><code>src/ThemePalette.cs</code></td><td>AudioRoute/CamTune/CalQuick-unified Dark/Light frozen brush palettes + <code>BrushNight</code> + 8-color Fluent swatch palette + Windows 11 <code>AppsUseLightTheme</code> live sync.</td></tr>
             <tr><td><code>src/HotkeyManager.cs</code></td><td>Win32 <code>RegisterHotKey</code> lifecycle with conflict toast reporting for single global shortcut <code>Ctrl+Alt+T</code> (Show / Hide).</td></tr>
             <tr><td><code>src/TrayIconManager.cs</code></td><td>Embedded tri-state cached <code>NotifyIcon</code> (<code>timepulse.ico</code>, <code>timepulse-active.ico</code>, <code>timepulse-alert.ico</code>), dynamic tooltip, and quick-start preset + weather refresh context menu.</td></tr>
-            <tr><td><code>src/MainWindow.cs</code></td><td>Single-card layout: 3-Timezone + Weather card (<code>Grid</code> &amp; <code>Rows</code>), enlarged <code>96×96 DIP</code> dynamic-color radial visual timer dial beside transport &amp; 1-tap presets, floating overlay popovers, 2-axis WPF <code>Thumb</code> resizing, multi-monitor pixel clamping &amp; per-monitor scaling, strict locked-height scrollable Settings (<code>DeltaH = 0 px</code>), and Undo/Alert toasts.</td></tr>
+            <tr><td><code>src/MainWindow.cs</code></td><td>Single-card layout: 3-Timezone + Weather card (<code>Grid</code> &amp; <code>Rows</code>), enlarged <code>96×96 DIP</code> dynamic-color radial visual timer dial beside transport &amp; 1-tap presets, floating overlay popovers, 2-axis WPF <code>Thumb</code> resizing, multi-monitor pixel clamping &amp; per-monitor scaling, strict locked-height scrollable Settings (<code>DeltaH = 0 px</code>), Undo/Alert toasts, and embedded SnapDeck <code>SetCompactMode(bool)</code> support.</td></tr>
           </tbody>
         </table>
       </div>
+
+      <h3>§7.3a SnapDeck Module Compact Mode (<code>ISnapWidgetModule.SetCompactMode(bool isCompact)</code>)</h3>
+      <p>
+        When hosted inside <strong>SnapDeck</strong>'s <code>⊞ All Docked</code> dashboard, TimePulse implements
+        <code>SetCompactMode(bool isCompact)</code> in-place via simple WPF <code>Visibility.Collapsed</code> toggling
+        (no second UI tree; standalone mode always runs Full):
+      </p>
+      <ul>
+        <li><strong>Compact (<code>isCompact == true</code>):</strong> Arranges the card into <strong>one compact horizontal row</strong> preserving the exact natural aspect ratio of the <strong>Local / Home city tile</strong> (<code>116 DIP</code> wide, vertically centered with live time, weather &amp; date) on the left, beside the <strong>tappable <code>96×96 DIP</code> countdown circle</strong> (with live <code>▶</code>/<code>❚❚</code>/<code>↺</code> cue) and a compact vertical stack of <strong><code>−1m</code>, <code>+1m</code>, and Reset</strong> buttons centered inside the right timer card; collapses the 2nd/3rd world clocks, 1-tap Timer Presets grid, and <code>+ New</code> button.</li>
+        <li><strong>Full (<code>isCompact == false</code>):</strong> Restores all 3 World Clocks, horizontal <code>−1m</code> / <code>+1m</code> / Reset + <code>+ New</code> transport bar beside the tappable countdown circle, and the full 1-tap Timer Presets grid (<code>5m Break</code>, <code>15m Sprint</code>, <code>25m Focus</code>, <code>45m Deep</code>, custom presets) — active in Single-Widget view, Pop-Out windows, and standalone <code>TimePulse.exe</code>.</li>
+      </ul>
 
       <h3>§7.4 Settings JSON Schema (<code>timepulse-settings.json</code> beside <code>TimePulse.exe</code>)</h3>
 <pre>{
@@ -846,6 +857,26 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td><code>v1.7</code></td>
+              <td>2026-12-30</td>
+              <td>
+                <strong>Unified Tap-Circle Controls, <code>−1m</code> Adjustment &amp; Single-Row Natural-Ratio Compact Mode (App <code>v1.3.0</code>)</strong> (§1, §3.2, §7.3, §7.3a):
+                (1) Removed the separate <code>▶ Start / ⏸ Pause</code> CTA button across both Full and Compact modes, adding a live <code>▶</code>/<code>❚❚</code>/<code>↺</code> state cue directly inside the tappable <code>96×96 DIP</code> countdown circle and replacing the slot with a <code>−1m</code> button (<code>TimerEngine.Adjust(-60)</code>, clamped <code>≥ 10 s</code>) beside <code>+1m</code>, <code>↻</code> Reset, and <code>+ New</code>;
+                (2) Refined SnapDeck Compact Mode (§7.3a) into a single horizontal row preserving the exact natural aspect ratio of the Local city tile (<code>116 DIP</code>, vertically centered) beside the tappable circle and stacked <code>−1m</code> / <code>+1m</code> / Reset controls.
+              </td>
+            </tr>
+            <tr>
+              <td><code>v1.6</code></td>
+              <td>2026-12-29</td>
+              <td>
+                Added <strong>SnapDeck Embedded Compact Mode</strong> specification (§7.3a): implemented
+                <code>ISnapWidgetModule.SetCompactMode(bool isCompact)</code> inside TimePulse so SnapDeck's
+                <code>⊞ All Docked</code> dashboard can toggle each card cleanly between <em>Compact</em> (3 World
+                Clocks + weather + countdown ring + Pause/<code>+1m</code>) and <em>Full</em> (adds all 1-tap Timer
+                Presets &amp; <code>+ New</code>) via <code>Visibility.Collapsed</code>.
+              </td>
+            </tr>
             <tr>
               <td><code>v1.5</code></td>
               <td>2026-12-29</td>
