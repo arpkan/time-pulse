@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
@@ -50,6 +52,16 @@ jobs:
         with:
           name: TimePulse-binaries
           path: |
+            dist/TimePulse-win-arm64.exe
+            dist/TimePulse-win-x64.exe
+            dist/TimePulse.Module.dll
+            dist/SHA256SUMS.txt
+
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-path: |
             dist/TimePulse-win-arm64.exe
             dist/TimePulse-win-x64.exe
             dist/TimePulse.Module.dll
