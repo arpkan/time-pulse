@@ -25,7 +25,7 @@ namespace TimePulse
 
         public static string ActiveDataDir => ResolveDataDir(OverrideDataDir, PackagedApp.FamilyName);
 
-        // Host folder (SnapDeck) first, then the MSIX package's own data folder because its install folder is
+        // Host folder (PopDeck) first, then the MSIX package's own data folder because its install folder is
         // read-only, otherwise beside the portable exe.
         internal static string ResolveDataDir(string? overrideDir, string? packageFamilyName)
         {

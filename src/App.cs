@@ -195,7 +195,7 @@ namespace TimePulse
                 ? "Packaged timepulse-* storage paths resolve to the package LocalState folder"
                 : "Pure-portable timepulse-* storage paths resolve beside exe");
 
-            // 7e. Storage precedence: SnapDeck folder, then MSIX package folder, then beside exe
+            // 7e. Storage precedence: PopDeck folder, then MSIX package folder, then beside exe
             string packagedDir = SettingsManager.ResolveDataDir(null, "Test.App_abc123");
             bool precedenceOk = SettingsManager.ResolveDataDir(@"C:\Host", "Test.App_abc123") == @"C:\Host"
                              && packagedDir.EndsWith(@"\Packages\Test.App_abc123\LocalState", StringComparison.OrdinalIgnoreCase)

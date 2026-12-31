@@ -3,19 +3,19 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using SnapDeck.Contracts;
+using PopDeck.Contracts;
 
 namespace TimePulse
 {
-    public sealed class TimePulseSnapModule : ISnapWidgetModule
+    public sealed class TimePulsePopModule : IPopWidgetModule
     {
         private MainWindow? _hostWindow;
         private bool _disposed;
 
-        public int ContractApiVersion => SnapContractVersion.Current;
+        public int ContractApiVersion => PopContractVersion.Current;
         public string Id => "timepulse";
         public string DisplayName => "TimePulse";
-        public string Version => "1.3.0";
+        public string Version => "1.4.0";
         public string DefaultHotkey => "Ctrl+Alt+T";
         public string AccentColorHex => "#FB923C";
         public bool SupportsSideDrawer => false;
@@ -42,7 +42,7 @@ namespace TimePulse
             }
         }
 
-        public void Initialize(ISnapHostContext host)
+        public void Initialize(IPopHostContext host)
         {
             SettingsManager.OverrideDataDir = host.ActiveDataDir;
             _hostWindow = new MainWindow(isSelfTest: false, isEmbeddedHost: true);

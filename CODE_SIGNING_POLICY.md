@@ -4,12 +4,12 @@ Official TimePulse release binaries are currently **unsigned**. Free code signin
 
 ## 1. Scope & Artifact Verification
 
-This policy applies to **TimePulse**, an open-source Windows 11 world clock, optional weather, and visual timer desktop utility (part of the [SnapDeck](https://github.com/arpkan/snap-deck) suite).
+This policy applies to **TimePulse**, an open-source Windows 11 world clock, optional weather, and visual timer desktop utility (part of the [PopDeck](https://github.com/arpkan/pop-deck) suite).
 
-- **Release artifacts:** Official tagged release builds (`v*.*.*`) produced automatically by public GitHub Actions CI workflows from this repository (`TimePulse-win-arm64.exe`, `TimePulse-win-x64.exe`, `TimePulse.Module.dll`, and `SHA256SUMS.txt`).
+- **Release artifacts:** Official tagged release builds (`v*.*.*`) produced automatically by public GitHub Actions CI workflows from this repository (`TimePulse-win-arm64.exe`, `TimePulse-win-x64.exe`, `TimePulse.PopDeck.dll`, and `SHA256SUMS.txt`).
 - **Digital signatures & SmartScreen:** Release binaries are not yet Authenticode-signed, so Windows SmartScreen may display an *"Unknown publisher"* warning on first launch (*More info → Run anyway*).
 - **Integrity & provenance verification:** Every tagged release from v1.3.0 on includes:
-  - `SHA256SUMS.txt` generated directly in GitHub Actions for checksum verification (also enforced by SnapDeck's in-app module updater).
+  - `SHA256SUMS.txt` generated directly in GitHub Actions for checksum verification (also enforced by PopDeck's in-app module updater).
   - Signed [GitHub Artifact Attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) (SLSA build provenance via `actions/attest`), verifiable with the GitHub CLI:
     ```bash
     gh attestation verify TimePulse-win-x64.exe --repo arpkan/time-pulse

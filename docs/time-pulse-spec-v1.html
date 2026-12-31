@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Specification v1.7</title>
+  <title>TimePulse — Specification v1.8</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -192,9 +192,9 @@
 <body>
   <div class="container">
     <header>
-      <h1>TimePulse — Specification v1.7</h1>
+      <h1>TimePulse — Specification v1.8</h1>
       <div class="badges">
-        <span class="badge success"><strong>Status:</strong> Implemented &amp; QA-Verified (v1.7 · App v1.3.0)</span>
+        <span class="badge success"><strong>Status:</strong> Implemented &amp; QA-Verified (v1.8 · App v1.4.0)</span>
         <span class="badge accent"><strong>Target:</strong> Windows 11 Native ARM64 &amp; x64</span>
         <span class="badge"><strong>Stack:</strong> C# + WPF (.NET 8)</span>
         <span class="badge"><strong>Design Family:</strong> AudioRoute · CamTune · CalQuick Suite</span>
@@ -693,14 +693,14 @@
             <tr><td><code>src/ThemePalette.cs</code></td><td>AudioRoute/CamTune/CalQuick-unified Dark/Light frozen brush palettes + <code>BrushNight</code> + 8-color Fluent swatch palette + Windows 11 <code>AppsUseLightTheme</code> live sync.</td></tr>
             <tr><td><code>src/HotkeyManager.cs</code></td><td>Win32 <code>RegisterHotKey</code> lifecycle with conflict toast reporting for single global shortcut <code>Ctrl+Alt+T</code> (Show / Hide).</td></tr>
             <tr><td><code>src/TrayIconManager.cs</code></td><td>Embedded tri-state cached <code>NotifyIcon</code> (<code>timepulse.ico</code>, <code>timepulse-active.ico</code>, <code>timepulse-alert.ico</code>), dynamic tooltip, and quick-start preset + weather refresh context menu.</td></tr>
-            <tr><td><code>src/MainWindow.cs</code></td><td>Single-card layout: 3-Timezone + Weather card (<code>Grid</code> &amp; <code>Rows</code>), enlarged <code>96×96 DIP</code> dynamic-color radial visual timer dial beside transport &amp; 1-tap presets, floating overlay popovers, 2-axis WPF <code>Thumb</code> resizing, multi-monitor pixel clamping &amp; per-monitor scaling, strict locked-height scrollable Settings (<code>DeltaH = 0 px</code>), Undo/Alert toasts, and embedded SnapDeck <code>SetCompactMode(bool)</code> support.</td></tr>
+            <tr><td><code>src/MainWindow.cs</code></td><td>Single-card layout: 3-Timezone + Weather card (<code>Grid</code> &amp; <code>Rows</code>), enlarged <code>96×96 DIP</code> dynamic-color radial visual timer dial beside transport &amp; 1-tap presets, floating overlay popovers, 2-axis WPF <code>Thumb</code> resizing, multi-monitor pixel clamping &amp; per-monitor scaling, strict locked-height scrollable Settings (<code>DeltaH = 0 px</code>), Undo/Alert toasts, and embedded PopDeck <code>SetCompactMode(bool)</code> support.</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h3>§7.3a SnapDeck Module Compact Mode (<code>ISnapWidgetModule.SetCompactMode(bool isCompact)</code>)</h3>
+      <h3>§7.3a PopDeck Module Compact Mode (<code>IPopWidgetModule.SetCompactMode(bool isCompact)</code>)</h3>
       <p>
-        When hosted inside <strong>SnapDeck</strong>'s <code>⊞ All Docked</code> dashboard, TimePulse implements
+        When hosted inside <strong>PopDeck</strong>'s <code>⊞ All Docked</code> dashboard, TimePulse implements
         <code>SetCompactMode(bool isCompact)</code> in-place via simple WPF <code>Visibility.Collapsed</code> toggling
         (no second UI tree; standalone mode always runs Full):
       </p>
@@ -858,20 +858,27 @@
           </thead>
           <tbody>
             <tr>
+              <td><code>v1.8</code></td>
+              <td>2026-12-31</td>
+              <td>
+                <strong>SnapDeck is now called PopDeck</strong> (App <code>v1.4.0</code>). The widget file is now <code>TimePulse.PopDeck.dll</code> instead of <code>TimePulse.Module.dll</code>, and needs PopDeck 2.0 or later. TimePulse itself works as before.
+              </td>
+            </tr>
+            <tr>
               <td><code>v1.7</code></td>
               <td>2026-12-30</td>
               <td>
                 <strong>Unified Tap-Circle Controls, <code>−1m</code> Adjustment &amp; Single-Row Natural-Ratio Compact Mode (App <code>v1.3.0</code>)</strong> (§1, §3.2, §7.3, §7.3a):
                 (1) Removed the separate <code>▶ Start / ⏸ Pause</code> CTA button across both Full and Compact modes, adding a live <code>▶</code>/<code>❚❚</code>/<code>↺</code> state cue directly inside the tappable <code>96×96 DIP</code> countdown circle and replacing the slot with a <code>−1m</code> button (<code>TimerEngine.Adjust(-60)</code>, clamped <code>≥ 10 s</code>) beside <code>+1m</code>, <code>↻</code> Reset, and <code>+ New</code>;
-                (2) Refined SnapDeck Compact Mode (§7.3a) into a single horizontal row preserving the exact natural aspect ratio of the Local city tile (<code>116 DIP</code>, vertically centered) beside the tappable circle and stacked <code>−1m</code> / <code>+1m</code> / Reset controls.
+                (2) Refined PopDeck Compact Mode (§7.3a) into a single horizontal row preserving the exact natural aspect ratio of the Local city tile (<code>116 DIP</code>, vertically centered) beside the tappable circle and stacked <code>−1m</code> / <code>+1m</code> / Reset controls.
               </td>
             </tr>
             <tr>
               <td><code>v1.6</code></td>
               <td>2026-12-29</td>
               <td>
-                Added <strong>SnapDeck Embedded Compact Mode</strong> specification (§7.3a): implemented
-                <code>ISnapWidgetModule.SetCompactMode(bool isCompact)</code> inside TimePulse so SnapDeck's
+                Added <strong>PopDeck Embedded Compact Mode</strong> specification (§7.3a): implemented
+                <code>IPopWidgetModule.SetCompactMode(bool isCompact)</code> inside TimePulse so PopDeck's
                 <code>⊞ All Docked</code> dashboard can toggle each card cleanly between <em>Compact</em> (3 World
                 Clocks + weather + countdown ring + Pause/<code>+1m</code>) and <em>Full</em> (adds all 1-tap Timer
                 Presets &amp; <code>+ New</code>) via <code>Visibility.Collapsed</code>.

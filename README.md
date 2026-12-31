@@ -128,8 +128,8 @@ Get-Content "$env:TEMP\timepulse-selftest.txt"
 
 To build the Microsoft Store (MSIX) packages, also install the Windows SDK and run `./build-msix.ps1`. In that version, settings are stored in the app's private Windows data folder instead of beside the exe.
 
-### Option 3: Run It Inside SnapDeck
-[**SnapDeck**](https://github.com/arpkan/snap-deck) hosts the whole suite in one edge rail and drawer. Click **`+`** on its rail and install TimePulse from the Module Catalog, or drop `TimePulse.Module.dll` from the [latest release](https://github.com/arpkan/time-pulse/releases/latest) into SnapDeck's `modules\` folder.
+### Option 3: Run It Inside PopDeck
+[**PopDeck**](https://github.com/arpkan/pop-deck) hosts the whole suite in one edge rail and drawer. Click **`+`** on its rail and install TimePulse from the Module Catalog, or drop `TimePulse.PopDeck.dll` from the [latest release](https://github.com/arpkan/time-pulse/releases/latest) into PopDeck's `modules\` folder.
 
 > **Quick Controls:** Press **`Ctrl+Alt+T`** anywhere to show/hide TimePulse, **click the dial** or press **`Space`** to start or pause the timer, **`Ctrl+R`** to reset, **`Ctrl +` / `Ctrl -` / `Ctrl 0`** to scale per monitor, **click any temperature chip** to toggle `°C ↔ °F`, **right-click any preset chip** to edit, or **double-click** the bottom/corner resize grip to reset height to Auto-fit.
 
@@ -140,8 +140,8 @@ To build the Microsoft Store (MSIX) packages, also install the Windows SDK and r
 ```text
 time-pulse/
 ├── TimePulse.csproj                        # .NET 8 WPF multi-RID project (win-arm64; win-x64)
-├── TimePulse.Module.csproj                # Same source, built as a SnapDeck module
-├── module/                                # TimePulseSnapModule.cs: adapter for SnapDeck
+├── TimePulse.Module.csproj                # Same source, built as a PopDeck module
+├── module/                                # TimePulsePopModule.cs: adapter for PopDeck
 ├── build.ps1                               # Native ARM64 / x64 single-file build script
 ├── build-msix.ps1                          # Microsoft Store (MSIX) package build script
 ├── packaging/                              # MSIX manifest template, Store identity and logo generator
@@ -167,7 +167,7 @@ time-pulse/
 ```
 
 ### Companion Apps
-- [**SnapDeck**](https://github.com/arpkan/snap-deck) (`Ctrl+Alt+D`) — Host app that shows all four widgets together in one edge rail and drawer, with pop-out windows and saved dashboard layouts.
+- [**PopDeck**](https://github.com/arpkan/pop-deck) (`Ctrl+Alt+D`) — Host app that shows all four widgets together in one edge rail and drawer, with pop-out windows and saved dashboard layouts.
 - [**AudioRoute**](https://github.com/arpkan/audio-route) (`Ctrl+Alt+M`) — Floating widget for 1-tap system audio switching and isolated per-app speaker & mic routing.
 - [**CamTune**](https://github.com/arpkan/cam-tune) (`Ctrl+Alt+N`) — Floating widget for live webcam control (focus, exposure, white balance, presets, auto-restore, and side-docked live preview).
 - [**CalQuick**](https://github.com/arpkan/cal-quick) (`Ctrl+Alt+K`) — Floating month calendar widget with natural-text quick-add, side-docked Day Agenda, Outlook/Google sync, and Public Holidays / `.ics` feeds.

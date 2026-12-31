@@ -16,7 +16,7 @@ TimePulse is the fourth sibling in the Windows 11 native Fluent floating widget 
 - **Zero-API-Key Weather:** Serialized Open-Meteo Forecast (batched multi-coordinate) + optional Geocoding REST APIs, offline-first 60+ city catalog, `timepulse-weather-cache.json` fallback. The "Weather data by Open-Meteo.com" link must stay visible wherever weather is shown (CC BY 4.0).
 - **Startup Visibility & Global Hotkey:** `StartMinimized || !LastWindowVisible` starts silently in tray with a pre-initialized HWND so `Ctrl+Alt+T` (Show / Hide) works immediately.
 
-- **Three Ways To Run:** portable exe (files beside the exe), SnapDeck module (host-supplied folder) and MSIX package for the Microsoft Store (package `LocalState` folder, `windows.startupTask` instead of the Run key). `src/PackagedApp.cs` holds everything that differs in a package; check `PackagedApp.IsPackaged`, never the exe path. `PackagedApp.StartupTaskId` must match `TaskId` in `packaging/AppxManifest.template.xml`.
+- **Three Ways To Run:** portable exe (files beside the exe), PopDeck module (host-supplied folder) and MSIX package for the Microsoft Store (package `LocalState` folder, `windows.startupTask` instead of the Run key). `src/PackagedApp.cs` holds everything that differs in a package; check `PackagedApp.IsPackaged`, never the exe path. `PackagedApp.StartupTaskId` must match `TaskId` in `packaging/AppxManifest.template.xml`.
 
 ## Build & Self-Test (33 Checks)
 ```powershell

@@ -7,15 +7,15 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AssemblyName>TimePulse.Module</AssemblyName>
+    <AssemblyName>TimePulse.PopDeck</AssemblyName>
     <RootNamespace>TimePulse</RootNamespace>
-    <Version>1.3.0</Version>
-    <Description>SnapDeck native widget module for TimePulse (world clocks, weather, and visual timer).</Description>
+    <Version>1.4.0</Version>
+    <Description>PopDeck native widget module for TimePulse (world clocks, weather, and visual timer).</Description>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="SnapDeck.Contracts\SnapDeck.Contracts.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="PopDeck.Contracts\PopDeck.Contracts.csproj" Private="false" ExcludeAssets="runtime" />
     <Compile Include="src\**\*.cs" Exclude="src\App.cs" />
     <Compile Include="module\**\*.cs" />
     <EmbeddedResource Include="assets\timepulse.ico" LogicalName="TimePulse.assets.timepulse.ico" />

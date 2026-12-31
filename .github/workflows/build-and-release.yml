@@ -43,7 +43,7 @@ jobs:
       - name: Generate SHA-256 checksums
         shell: pwsh
         run: |
-          Get-FileHash dist\TimePulse-win-arm64.exe, dist\TimePulse-win-x64.exe, dist\TimePulse.Module.dll -Algorithm SHA256 |
+          Get-FileHash dist\TimePulse-win-arm64.exe, dist\TimePulse-win-x64.exe, dist\TimePulse.PopDeck.dll -Algorithm SHA256 |
             ForEach-Object { "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } |
             Set-Content dist\SHA256SUMS.txt -Encoding ASCII
 
@@ -54,7 +54,7 @@ jobs:
           path: |
             dist/TimePulse-win-arm64.exe
             dist/TimePulse-win-x64.exe
-            dist/TimePulse.Module.dll
+            dist/TimePulse.PopDeck.dll
             dist/SHA256SUMS.txt
 
       - name: Attest build provenance
@@ -64,7 +64,7 @@ jobs:
           subject-path: |
             dist/TimePulse-win-arm64.exe
             dist/TimePulse-win-x64.exe
-            dist/TimePulse.Module.dll
+            dist/TimePulse.PopDeck.dll
             dist/SHA256SUMS.txt
 
       - name: Publish GitHub Release
@@ -75,5 +75,5 @@ jobs:
           files: |
             dist/TimePulse-win-arm64.exe
             dist/TimePulse-win-x64.exe
-            dist/TimePulse.Module.dll
+            dist/TimePulse.PopDeck.dll
             dist/SHA256SUMS.txt

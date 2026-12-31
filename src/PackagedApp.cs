@@ -24,7 +24,7 @@ namespace TimePulse
     /// <summary>
     /// The few things that differ when TimePulse runs from its MSIX (Microsoft Store) package:
     /// where files may be written, and how "Start with Windows" is registered.
-    /// The portable exe and the SnapDeck module have no package identity, so nothing here applies to them.
+    /// The portable exe and the PopDeck module have no package identity, so nothing here applies to them.
     /// </summary>
     public static class PackagedApp
     {
