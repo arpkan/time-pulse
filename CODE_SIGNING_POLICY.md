@@ -31,7 +31,7 @@ This project is maintained by a solo developer. Multi-Factor Authentication (MFA
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 - **No telemetry or analytics:** TimePulse collects zero usage metrics, crash reports, or personal data.
-- **Optional weather & city search:** When Live Weather or online city search is used, TimePulse queries Open-Meteo (`api.open-meteo.com` / `geocoding-api.open-meteo.com`) using only the selected city coordinates or search query, with no account or API key. Turning off Live Weather keeps TimePulse 100% offline.
+- **Optional weather & city search:** When Live Weather or online city search is used, TimePulse queries Open-Meteo (`api.open-meteo.com` / `geocoding-api.open-meteo.com`) using only the selected city coordinates or search query, with no account or API key. Live Weather is on by default. When it is off, TimePulse goes online only for a city search or a manual weather refresh. See the full [privacy policy](docs/store/privacy-policy.md).
 - **Local storage:** Settings (`timepulse-settings.json`) and weather cache (`timepulse-weather-cache.json`) stay portably beside the executable and can be removed completely by deleting those files.
 
 ## 4. License & Clean Removal

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -22,10 +23,16 @@ namespace TimePulse
 
         public static string? OverrideDataDir { get; set; }
 
-        public static string ActiveDataDir =>
-            !string.IsNullOrWhiteSpace(OverrideDataDir)
-                ? OverrideDataDir!
-                : (Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory);
+        public static string ActiveDataDir => ResolveDataDir(OverrideDataDir, PackagedApp.FamilyName);
+
+        // Host folder (SnapDeck) first, then the MSIX package's own data folder because its install folder is
+        // read-only, otherwise beside the portable exe.
+        internal static string ResolveDataDir(string? overrideDir, string? packageFamilyName)
+        {
+            if (!string.IsNullOrWhiteSpace(overrideDir)) return overrideDir!;
+            if (!string.IsNullOrWhiteSpace(packageFamilyName)) return PackagedApp.LocalStateDirFor(packageFamilyName!);
+            return Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+        }
 
         public static string ActiveSettingsPath => Path.Combine(ActiveDataDir, "timepulse-settings.json");
         public static string ActiveWeatherCachePath => Path.Combine(ActiveDataDir, "timepulse-weather-cache.json");
@@ -255,6 +262,10 @@ namespace TimePulse
 
         public static bool IsStartWithWindowsEnabled()
         {
+            // In an MSIX package, Run key writes go to a private copy that Windows never reads at sign-in.
+            if (PackagedApp.IsPackaged)
+                return PackagedApp.GetStartupState() is PackagedStartupState.Enabled or PackagedStartupState.EnabledByPolicy;
+
             try
             {
                 using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, false);
@@ -267,8 +278,34 @@ namespace TimePulse
             }
         }
 
+        /// <summary>
+        /// True when a packaged app may not turn itself on because the user switched it off in Windows.
+        /// Only Windows Settings can turn it back on.
+        /// </summary>
+        public static bool IsStartupBlockedByWindows() =>
+            PackagedApp.IsPackaged && PackagedApp.GetStartupState() == PackagedStartupState.DisabledByUser;
+
+        public static void OpenWindowsStartupSettings() => OpenWithWindows("ms-settings:startupapps");
+
+        /// <summary>Opens a web page or Windows Settings page in the user's default app for it.</summary>
+        public static void OpenWithWindows(string uri)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose();
+            }
+            catch { }
+        }
+
         public static bool SetStartWithWindows(bool enable)
         {
+            if (PackagedApp.IsPackaged)
+            {
+                var state = PackagedApp.SetStartupEnabled(enable);
+                bool isOn = state is PackagedStartupState.Enabled or PackagedStartupState.EnabledByPolicy;
+                return state != PackagedStartupState.Unavailable && isOn == enable;
+            }
+
             try
             {
                 using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, true);

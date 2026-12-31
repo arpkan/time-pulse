@@ -185,12 +185,27 @@ namespace TimePulse
                       && MainWindow.ComputeShouldStartMinimized(startMinimized: false, lastWindowVisible: false);
             Check(visOk, "StartMinimized & LastWindowVisible startup visibility logic matches suite contract");
 
-            // 7d. Pure-portable storage paths beside exe only (no %APPDATA%)
+            // 7d. Storage paths: beside the portable exe, or the package's own folder when run from the MSIX
             string exeDir = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
-            bool portableOk = string.Equals(SettingsManager.ActiveDataDir, exeDir, StringComparison.OrdinalIgnoreCase)
+            string expectedDir = PackagedApp.IsPackaged ? PackagedApp.LocalStateDirFor(PackagedApp.FamilyName!) : exeDir;
+            bool portableOk = string.Equals(SettingsManager.ActiveDataDir, expectedDir, StringComparison.OrdinalIgnoreCase)
                            && string.Equals(Path.GetFileName(SettingsManager.ActiveSettingsPath), "timepulse-settings.json", StringComparison.Ordinal)
                            && string.Equals(Path.GetFileName(SettingsManager.ActiveWeatherCachePath), "timepulse-weather-cache.json", StringComparison.Ordinal);
-            Check(portableOk, "Pure-portable timepulse-* storage paths resolve beside exe");
+            Check(portableOk, PackagedApp.IsPackaged
+                ? "Packaged timepulse-* storage paths resolve to the package LocalState folder"
+                : "Pure-portable timepulse-* storage paths resolve beside exe");
+
+            // 7e. Storage precedence: SnapDeck folder, then MSIX package folder, then beside exe
+            string packagedDir = SettingsManager.ResolveDataDir(null, "Test.App_abc123");
+            bool precedenceOk = SettingsManager.ResolveDataDir(@"C:\Host", "Test.App_abc123") == @"C:\Host"
+                             && packagedDir.EndsWith(@"\Packages\Test.App_abc123\LocalState", StringComparison.OrdinalIgnoreCase)
+                             && string.Equals(SettingsManager.ResolveDataDir(null, null), exeDir, StringComparison.OrdinalIgnoreCase);
+            Check(precedenceOk, "Storage folder precedence is host, then package, then beside exe");
+
+            // 7f. "Start with Windows" can be read; when packaged this proves the manifest task and interop work
+            var startupState = PackagedApp.GetStartupState();
+            Check(PackagedApp.IsPackaged == (startupState != PackagedStartupState.Unavailable),
+                $"Startup task is reachable only when packaged ({startupState})");
 
             // 8. SettingsManager.Normalize invariants
             var badSettings = new WidgetSettings

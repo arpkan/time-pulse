@@ -142,6 +142,7 @@ namespace TimePulse
         private Grid _timerRightStack = null!;
         private StackPanel _compactTimerBtns = null!;
         private bool _embeddedCompactMode;
+        private Button? _weatherCreditBtn;
 
         // Locked-Height Settings subview (outer card sits inside _mainScroll so scrollbar renders outside the Settings card)
         private Border _settingsView = null!;
@@ -264,7 +265,7 @@ namespace TimePulse
             _tickTimer.Tick += OnTick;
 
             _weatherPollTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
-            _weatherPollTimer.Tick += (_, _) => _ = RefreshWeatherAsync(manual: false);
+            _weatherPollTimer.Tick += (_, _) => { if (_settings.ShowWeather) _ = RefreshWeatherAsync(manual: false); };
 
             _savePosTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
             _savePosTimer.Tick += (_, _) => { _savePosTimer.Stop(); SavePhysicalPosition(); };
@@ -474,6 +475,52 @@ namespace TimePulse
                 if (_timerRightStack != null) _timerRightStack.Visibility = Visibility.Visible;
                 if (_compactTimerBtns != null) _compactTimerBtns.Visibility = Visibility.Collapsed;
             }
+            UpdateWeatherCredit();
+        }
+
+        // Open-Meteo's licence (CC BY 4.0) asks for a link next to any place its data is shown.
+        // Full view: in the gap between the clocks and the timer. Compact view: under the city tile.
+        private void UpdateWeatherCredit()
+        {
+            if (_weatherCreditBtn?.Parent is Panel oldParent) oldParent.Children.Remove(_weatherCreditBtn);
+            _weatherCreditBtn = null;
+
+            bool show = _settings.ShowWeather;
+            if (!_embeddedCompactMode)
+                _mainViewRootGrid.RowDefinitions[1].Height = new GridLength(show ? 15 : 8);
+            if (!show) return;
+
+            var label = new TextBlock
+            {
+                Text = _embeddedCompactMode ? "Open-Meteo.com" : "Weather data by Open-Meteo.com",
+                FontSize = 9,
+                TextDecorations = TextDecorations.Underline
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+
+            _weatherCreditBtn = CreateFlatButton(new CornerRadius(4), new Thickness(4, 0, 4, 0));
+            _weatherCreditBtn.Background = Brushes.Transparent;
+            _weatherCreditBtn.BorderBrush = Brushes.Transparent;
+            _weatherCreditBtn.BorderThickness = new Thickness(0);
+            _weatherCreditBtn.Content = label;
+            _weatherCreditBtn.ToolTip = "Open open-meteo.com";
+            _weatherCreditBtn.VerticalAlignment = VerticalAlignment.Center;
+            System.Windows.Automation.AutomationProperties.SetName(_weatherCreditBtn, "Weather data by Open-Meteo.com");
+            _weatherCreditBtn.Click += (_, _) => SettingsManager.OpenWithWindows("https://open-meteo.com/");
+
+            Grid.SetRow(_weatherCreditBtn, 1);
+            if (_embeddedCompactMode)
+            {
+                _weatherCreditBtn.HorizontalAlignment = HorizontalAlignment.Center;
+                _weatherCreditBtn.Margin = new Thickness(0, 3, 0, -3);
+                _zonesHostGrid.Children.Add(_weatherCreditBtn);
+            }
+            else
+            {
+                _weatherCreditBtn.HorizontalAlignment = HorizontalAlignment.Right;
+                _weatherCreditBtn.Margin = new Thickness(0, 0, 6, 0);
+                _mainViewRootGrid.Children.Add(_weatherCreditBtn);
+            }
         }
 
         internal void InvokeEmbeddedHeaderPillClick()
@@ -573,7 +620,9 @@ namespace TimePulse
                 _tray.ToggleStartupRequested += () =>
                 {
                     bool next = !SettingsManager.IsStartWithWindowsEnabled();
-                    SettingsManager.SetStartWithWindows(next);
+                    bool ok = SettingsManager.SetStartWithWindows(next);
+                    if (!ok && next && SettingsManager.IsStartupBlockedByWindows())
+                        SettingsManager.OpenWindowsStartupSettings();
                     if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
                 };
                 _tray.ResetPositionAndSizeRequested += ResetPositionAndSize;
@@ -1268,6 +1317,8 @@ namespace TimePulse
                 if (homeIdx < 0) homeIdx = 0;
                 var tileCard = BuildZoneTileElement(home, homeIdx, utcNow, home);
                 tileCard.VerticalAlignment = VerticalAlignment.Center;
+                _zonesHostGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                _zonesHostGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 _zonesHostGrid.Children.Add(tileCard);
             }
             else if (isRows)
@@ -1299,6 +1350,7 @@ namespace TimePulse
                     _zonesHostGrid.Children.Add(tile);
                 }
             }
+            UpdateWeatherCredit();
         }
 
         private Border BuildZoneTileElement(TimeZoneSlot z, int index, DateTimeOffset utcNow, TimeZoneSlot home)
@@ -2273,7 +2325,15 @@ namespace TimePulse
                 {
                     bool ok = SettingsManager.SetStartWithWindows(v);
                     bool actual = SettingsManager.IsStartWithWindowsEnabled();
-                    ShowToast(ok ? (actual ? "Start with Windows enabled" : "Start with Windows disabled") : "Failed updating Windows startup", null, 2200);
+                    if (!ok && v && SettingsManager.IsStartupBlockedByWindows())
+                    {
+                        ShowToast("Turned off in Windows. Turn TimePulse on under Startup apps.", null, 4000);
+                        SettingsManager.OpenWindowsStartupSettings();
+                    }
+                    else
+                    {
+                        ShowToast(ok ? (actual ? "Start with Windows enabled" : "Start with Windows disabled") : "Failed updating Windows startup", null, 2200);
+                    }
                     RebuildSettingsBody();
                 }));
                 optsStack.Children.Add(CreateHairline());
@@ -3766,6 +3826,16 @@ namespace TimePulse
                 double closedCardH = win._mainCard.ActualHeight;
                 Check(double.IsNaN(win._mainCard.Height) && Math.Abs(closedCardH - mainCardH) <= 1.5,
                     $"Closing Settings restores Auto-fit height cleanly (closed={closedCardH:F1})");
+
+                // Open-Meteo link is shown with the weather and leaves no gap when the weather is off
+                bool linkShown = win._weatherCreditBtn is { IsVisible: true } link
+                    && link.TranslatePoint(new Point(0, 0), win._zonesHostBorder).Y >= win._zonesHostBorder.ActualHeight - 0.5
+                    && link.TranslatePoint(new Point(0, link.ActualHeight), win._timerCard).Y <= 0.5;
+                win._settings.ShowWeather = false;
+                win.RebuildZoneCards();
+                win.UpdateLayout();
+                Check(linkShown && win._weatherCreditBtn == null && Math.Abs(closedCardH - win._mainCard.ActualHeight - 7.0) <= 1.0,
+                    $"Open-Meteo link sits between clocks and timer only while weather is on (shown={linkShown}, height {closedCardH:F1} to {win._mainCard.ActualHeight:F1})");
             }
             catch (Exception ex)
             {

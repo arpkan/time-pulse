@@ -51,7 +51,7 @@ Built as a design-matched sibling app to [**AudioRoute**](https://github.com/arp
 
 ## What It Solves
 
-- **3 Space-Optimized World Clocks + Live Weather:** Glance at any 3 cities/time zones with tabular numerals, relative hour offsets (`Local`, `+6h`, `−9h`), `+1d`/`−1d` day-crossing badges, and live zero-API-key **Open-Meteo** weather (day/night vector glyphs, clickable `°C ↔ °F` chips, feels-like/high/low hover tooltips, and offline `timepulse-weather-cache.json` fallback). Switch instantly between **3-Col Grid** and **3-Row Strip**.
+- **3 Space-Optimized World Clocks + Live Weather:** Glance at any 3 cities/time zones with tabular numerals, relative hour offsets (`Local`, `+6h`, `−9h`), `+1d`/`−1d` day-crossing badges, and live zero-API-key **Open-Meteo** weather (day/night vector glyphs, clickable `°C ↔ °F` chips, feels-like/high/low hover tooltips, offline `timepulse-weather-cache.json` fallback, and an Open-Meteo credit link). Switch instantly between **3-Col Grid** and **3-Row Strip**.
 - **Prominent `96×96` Proportionally Scaled Visual Timer Circle:** A bold radial countdown dial with centered tabular digits starts and pauses the timer with one click, beside quick controls (`−1m`, `+1m`, `↺`, `+ New`) and 1-tap presets (`5m Break`, `15m Sprint`, `25m Focus` [4× Pomodoro], `45m Deep`). Ring, inner glow, header pill, and tray badge glide smoothly through **Emerald → Cyan → Amber → Coral/Red** purely by remaining percentage — so even a short `1m` timer starts fresh in Emerald.
 - **Single-Card Focus & Suite Ergonomics:** Zero side drawers, clean 3-button AudioRoute-parity header (`Pin`, smooth 8-tooth rounded Fluent `Settings` gear, `Hide to Tray`), strict locked-height scrollable Settings (`ΔH = 0 px`), free 2-axis resizing (`340–760 px`), multi-monitor physical-pixel positioning, per-monitor scaling (`85%–160%`), and global hotkey `Ctrl+Alt+T`.
 
@@ -126,6 +126,8 @@ Start-Process .\dist\TimePulse-win-x64.exe -ArgumentList '--selftest' -Wait -Pas
 Get-Content "$env:TEMP\timepulse-selftest.txt"
 ```
 
+To build the Microsoft Store (MSIX) packages, also install the Windows SDK and run `./build-msix.ps1`. In that version, settings are stored in the app's private Windows data folder instead of beside the exe.
+
 ### Option 3: Run It Inside SnapDeck
 [**SnapDeck**](https://github.com/arpkan/snap-deck) hosts the whole suite in one edge rail and drawer. Click **`+`** on its rail and install TimePulse from the Module Catalog, or drop `TimePulse.Module.dll` from the [latest release](https://github.com/arpkan/time-pulse/releases/latest) into SnapDeck's `modules\` folder.
 
@@ -141,6 +143,8 @@ time-pulse/
 ├── TimePulse.Module.csproj                # Same source, built as a SnapDeck module
 ├── module/                                # TimePulseSnapModule.cs: adapter for SnapDeck
 ├── build.ps1                               # Native ARM64 / x64 single-file build script
+├── build-msix.ps1                          # Microsoft Store (MSIX) package build script
+├── packaging/                              # MSIX manifest template, Store identity and logo generator
 ├── .github/workflows/build-and-release.yml # Automated CI build, --selftest & GitHub Release + SHA-256
 ├── assets/                                 # Fluent Layered Glass app/tray icons & preview screenshots
 ├── src/
@@ -149,6 +153,7 @@ time-pulse/
 │   ├── HotkeyManager.cs                    # Win32 global hotkey (Ctrl+Alt+T show/hide)
 │   ├── MainWindow.cs                       # Single-card UI, 96×96 dial, locked Settings & floating popovers
 │   ├── Models.cs                           # Time zone, weather, preset, timer & settings models
+│   ├── PackagedApp.cs                      # MSIX-only behavior: data folder & startup task
 │   ├── SettingsManager.cs                  # Atomic portable timepulse-settings.json & Windows Startup key
 │   ├── ThemePalette.cs                     # Suite-unified Dark/Light palettes, scrim & 8-color swatches
 │   ├── TimerEngine.cs                      # Drift-free UTC countdown & proportional RGB interpolation
@@ -157,7 +162,8 @@ time-pulse/
 │   └── WorldClockService.cs                # Built-in 60+ city catalog, TimeZoneInfo & offset/day-delta math
 └── docs/
     ├── time-pulse-spec-v1.html             # Full architecture & UX specification
-    └── time-pulse-ui-v1.html               # Interactive browser-based UI design doc
+    ├── time-pulse-ui-v1.html               # Interactive browser-based UI design doc
+    └── store/                              # Drafts: Microsoft Store listing & privacy policy
 ```
 
 ### Companion Apps
