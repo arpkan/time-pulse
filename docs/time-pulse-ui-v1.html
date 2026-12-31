@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Interactive UI Design (v1.6)</title>
+  <title>TimePulse — Interactive UI Design (v1.7)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     body {
@@ -178,14 +178,14 @@
     <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg font-semibold text-[var(--foreground)]">TimePulse — Interactive UI Design (v1.6)</h1>
-          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">Single-Card · 3 World Clocks + Live Weather + Proportional Visual Timer · App v1.3.0</span>
+          <h1 class="text-lg font-semibold text-[var(--foreground)]">TimePulse — Interactive UI Design (v1.7)</h1>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">Single-Card · 3 World Clocks + Live Weather + Proportional Visual Timer · App v1.4.0</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)]">
           Streamlined single-card floating widget matching <strong class="text-[var(--foreground)]">AudioRoute</strong>, <strong class="text-[var(--foreground)]">CamTune</strong>, and <strong class="text-[var(--foreground)]">CalQuick</strong>: <strong class="text-[var(--foreground)]">3 space-optimized World Clock + Live Weather cards</strong>, an enlarged <strong class="text-[var(--foreground)]"><code>96×96</code> visual timer circle</strong> whose color scales proportionally to total duration (so even a <code>1m</code> timer glides smoothly from Emerald → Cyan → Amber → Coral/Red), 1-tap presets, and strict locked-height scrollable Settings.
         </p>
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
-          <a href="./time-pulse-spec-v1.html" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Specification v1.7 →</a>
+          <a href="./time-pulse-spec-v1.html" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Specification v1.9 →</a>
           <span class="text-xs text-[var(--muted-foreground)]">·</span>
           <span class="text-xs text-[var(--muted-foreground)]">Try <strong>▶ Demo 1m Timer</strong> to watch a short 60s timer start in Emerald and blend smoothly through every color!</span>
         </div>
@@ -386,11 +386,15 @@
     <footer class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Document Change Log</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">Current: v1.6</span>
+        <span class="text-xs text-[var(--muted-foreground)]">Current: v1.7</span>
       </div>
       <div class="space-y-2 text-xs">
         <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
-          <span class="font-mono font-semibold text-[var(--primary)] shrink-0">v1.6 · 2026-12-30</span>
+          <span class="font-mono font-semibold text-[var(--primary)] shrink-0">v1.7 · 2026-12-31</span>
+          <span class="text-[var(--muted-foreground)]">Synced with Spec v1.9 and App v1.4.0: added the <strong class="text-[var(--foreground)]">Weather data by Open-Meteo.com</strong> link between the clocks and the timer. It hides when weather is off. The app is also built for the <strong class="text-[var(--foreground)]">Microsoft Store</strong>; it looks the same there.</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <span class="font-mono font-semibold text-[var(--muted-foreground)] shrink-0">v1.6 · 2026-12-30</span>
           <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Unified Tap-Circle Controls &amp; <code>−1m</code> Adjustment (App v1.3.0):</strong> Removed the separate <code>▶ Start / ⏸ Pause</code> CTA button, added a live <code>▶</code>/<code>❚❚</code>/<code>↺</code> state cue directly inside the tappable <code>96×96</code> countdown circle, and replaced the transport bar with <code>−1m</code>, <code>+1m</code>, <code>↻</code> Reset, and <code>+ New</code> (matching PopDeck's single-row Compact Mode).</span>
         </div>
         <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
@@ -1538,6 +1542,12 @@
         <div class="rounded-[12px] p-1.5" style="background:var(--w-section-sys);border:1px solid var(--w-section-border);">
           ${zonesContainerHtml}
         </div>
+
+        ${state.showWeather ? `
+        <!-- WEATHER CREDIT (CC BY 4.0): only while weather is shown -->
+        <div class="flex items-center justify-end" style="height:15px;margin:-8px 0;padding-right:6px;">
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener" title="Open open-meteo.com" class="underline leading-none" style="font-size:9px;color:var(--w-muted);">Weather data by Open-Meteo.com</a>
+        </div>` : ''}
 
         <!-- BOTTOM CARD: BIG 96x96 DYNAMIC VISUAL TIMER CIRCLE + RIGHT-HAND CONTROLS & 1-TAP PRESETS -->
         <div class="rounded-[12px] p-2.5 flex items-center gap-3" style="background:var(--w-section);border:1px solid var(--w-section-border);">
