@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Specification v1.9</title>
+  <title>TimePulse — Specification v1.10</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -192,13 +192,13 @@
 <body>
   <div class="container">
     <header>
-      <h1>TimePulse — Specification v1.9</h1>
+      <h1>TimePulse — Specification v1.10</h1>
       <div class="badges">
-        <span class="badge success"><strong>Status:</strong> Implemented &amp; QA-Verified (v1.9 · App v1.4.0)</span>
+        <span class="badge success"><strong>Status:</strong> Implemented &amp; QA-Verified (v1.10 · App v1.4.1)</span>
         <span class="badge accent"><strong>Target:</strong> Windows 11 Native ARM64 &amp; x64</span>
         <span class="badge"><strong>Stack:</strong> C# + WPF (.NET 8)</span>
         <span class="badge"><strong>Design Family:</strong> AudioRoute · CamTune · CalQuick Suite</span>
-        <span class="badge"><strong>Updated:</strong> 2026-12-31</span>
+        <span class="badge"><strong>Updated:</strong> 2027-01-02</span>
         <a class="nav-link primary" href="./time-pulse-ui-v1.html">Interactive UI Design v1.7 →</a>
       </div>
     </header>
@@ -481,6 +481,7 @@
         <li><strong>UI Size (This Monitor):</strong> Active monitor label, <code>[ − ] 100% [ + ]</code> stepper, and presets (<code>100% Normal</code>, <code>125% Touch</code>, <code>145% Large</code>) spanning <code>85%–160%</code>.</li>
         <li><strong>Appearance (Theme Sync):</strong> Header displays <code>APPEARANCE</code> + live <code>Windows Dark</code> / <code>Windows Light</code> tag above <code>Auto | Dark | Light</code>.</li>
         <li><strong>Utility Row:</strong> <em>Reset Position &amp; Size</em> and <em>Quit App</em> (<code>BrushError</code>).</li>
+        <li><strong>Version Line:</strong> Centered below everything else, also inside PopDeck: <code>TimePulse version 1.4.1</code> (<code>10.5 px</code>, <code>BrushTextSecondary</code>). It is read from the running program, so it always tells which version is open.</li>
       </ul>
     </section>
 
@@ -828,7 +829,7 @@
           </ol>
         </li>
         <li><strong>Open-Meteo Batched vs. Single Response Handling:</strong> Open-Meteo returns a JSON <strong>object</strong> for 1 coordinate pair and a JSON <strong>array</strong> for 2+ coordinate pairs; <code>WeatherService</code> handles both <code>JsonValueKind.Object</code> and <code>JsonValueKind.Array</code> cleanly.</li>
-        <li><strong>Build, CI &amp; Automated Self-Test (33 Checks):</strong> Mirror <code>CalQuick</code>'s <code>build.ps1 -Arch all</code> and <code>.github/workflows/build-and-release.yml</code>. <code>TimePulse.exe --selftest</code> runs 33 automated checks covering timezone offsets/day-deltas, midnight rollover signature detection, WMO weather-code mapping &amp; <code>°C↔°F</code> rounding, single &amp; batched Open-Meteo JSON parsing, drift-free countdown + proportional RGB interpolation (asserting a <code>60 s</code> timer starts at Emerald, blends through Cyan/Amber, reaches Coral/Red at <code>≤ 8%</code>, and pulses only in its final <code>3 s</code>), PCM WAV header validation (Chime/Bell/Pulse + safe <code>Stop()</code>), <code>StartMinimized</code> / <code>LastWindowVisible</code> visibility logic, <code>SettingsManager.Normalize()</code> invariants, and live WPF locked-height Settings &amp; outer <code>ScrollBar</code> layout assertions.</li>
+        <li><strong>Build, CI &amp; Automated Self-Test (34 Checks):</strong> Mirror <code>CalQuick</code>'s <code>build.ps1 -Arch all</code> and <code>.github/workflows/build-and-release.yml</code>. <code>TimePulse.exe --selftest</code> runs 33 automated checks covering timezone offsets/day-deltas, midnight rollover signature detection, WMO weather-code mapping &amp; <code>°C↔°F</code> rounding, single &amp; batched Open-Meteo JSON parsing, drift-free countdown + proportional RGB interpolation (asserting a <code>60 s</code> timer starts at Emerald, blends through Cyan/Amber, reaches Coral/Red at <code>≤ 8%</code>, and pulses only in its final <code>3 s</code>), PCM WAV header validation (Chime/Bell/Pulse + safe <code>Stop()</code>), <code>StartMinimized</code> / <code>LastWindowVisible</code> visibility logic, <code>SettingsManager.Normalize()</code> invariants, and live WPF locked-height Settings &amp; outer <code>ScrollBar</code> layout assertions.</li>
       </ul>
 
       <h3>§7.6 Microsoft Store Package (MSIX)</h3>
@@ -872,6 +873,13 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td><code>v1.10</code></td>
+              <td>2027-01-02</td>
+              <td>
+                <strong>Settings shows the version</strong> (App <code>v1.4.1</code>), as the last line, the same in all apps of the suite.
+              </td>
+            </tr>
             <tr>
               <td><code>v1.9</code></td>
               <td>2026-12-31</td>

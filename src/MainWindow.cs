@@ -2467,6 +2467,23 @@ namespace TimePulse
                 hostNote.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
                 _settingsBodyPanel.Children.Add(hostNote);
             }
+            _settingsBodyPanel.Children.Add(CreateVersionLine());
+        }
+
+        /// <summary>Last line of Settings: the version that is running.</summary>
+        private static string VersionText => $"TimePulse version {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
+
+        private static TextBlock CreateVersionLine()
+        {
+            var line = new TextBlock
+            {
+                Text = VersionText,
+                FontSize = 10.5,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 8, 0, 0)
+            };
+            line.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+            return line;
         }
 
         private static string FormatMonitorLabel(string deviceName)
@@ -3791,6 +3808,7 @@ namespace TimePulse
                 win.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
                 win.UpdateLayout();
 
+                Check(win._settingsBodyPanel.Children.OfType<TextBlock>().LastOrDefault()?.Text == VersionText, $"Settings ends with the version ({VersionText})");
                 double settingsCardH = win._mainCard.ActualHeight;
                 double settingsWinH = win.ActualHeight;
                 double extentH = win._mainScroll.ExtentHeight;

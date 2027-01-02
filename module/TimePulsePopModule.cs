@@ -15,7 +15,7 @@ namespace TimePulse
         public int ContractApiVersion => PopContractVersion.Current;
         public string Id => "timepulse";
         public string DisplayName => "TimePulse";
-        public string Version => "1.4.0";
+        public string Version => "1.4.1";
         public string DefaultHotkey => "Ctrl+Alt+T";
         public string AccentColorHex => "#FB923C";
         public bool SupportsSideDrawer => false;
