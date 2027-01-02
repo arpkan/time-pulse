@@ -733,10 +733,11 @@ namespace TimePulse
                 if (_settingsOpen) { ToggleSettings(); e.Handled = true; return; }
             }
 
-            if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            // not with Alt: Ctrl+Alt is AltGr, which types characters such as } and ~
+            if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == ModifierKeys.Control)
             {
-                if (e.Key == Key.OemPlus || e.Key == Key.Add) { AdjustMonitorScale(+5); e.Handled = true; return; }
-                if (e.Key == Key.OemMinus || e.Key == Key.Subtract) { AdjustMonitorScale(-5); e.Handled = true; return; }
+                if (e.Key == Key.OemPlus || e.Key == Key.Add) { AdjustMonitorScale(+10); e.Handled = true; return; }
+                if (e.Key == Key.OemMinus || e.Key == Key.Subtract) { AdjustMonitorScale(-10); e.Handled = true; return; }
                 if (e.Key == Key.D0 || e.Key == Key.NumPad0) { SetMonitorScale(100); e.Handled = true; return; }
                 if (e.Key == Key.R && _activeModalKind == null && !_settingsOpen) { ResetTimer(); e.Handled = true; return; }
             }
@@ -3478,7 +3479,7 @@ namespace TimePulse
             ApplyMonitorConstraints();
             ClampToActiveMonitorWorkArea();
             if (_settingsOpen || _isEmbeddedHost) RebuildSettingsBody();
-            ShowToast($"UI Scale: {clamped}%", null, 1600);
+            ShowToast($"UI Size: {clamped}%", null, 1600);
         }
 
         private void ResetPositionAndSize()

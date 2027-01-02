@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>TimePulse.PopDeck</AssemblyName>
     <RootNamespace>TimePulse</RootNamespace>
-    <Version>1.4.1</Version>
+    <Version>1.4.2</Version>
     <Description>PopDeck native widget module for TimePulse (world clocks, weather, and visual timer).</Description>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>

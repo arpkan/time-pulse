@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimePulse — Specification v1.10</title>
+  <title>TimePulse — Specification v1.11</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -192,9 +192,9 @@
 <body>
   <div class="container">
     <header>
-      <h1>TimePulse — Specification v1.10</h1>
+      <h1>TimePulse — Specification v1.11</h1>
       <div class="badges">
-        <span class="badge success"><strong>Status:</strong> Implemented &amp; QA-Verified (v1.10 · App v1.4.1)</span>
+        <span class="badge success"><strong>Status:</strong> Implemented &amp; QA-Verified (v1.11 · App v1.4.2)</span>
         <span class="badge accent"><strong>Target:</strong> Windows 11 Native ARM64 &amp; x64</span>
         <span class="badge"><strong>Stack:</strong> C# + WPF (.NET 8)</span>
         <span class="badge"><strong>Design Family:</strong> AudioRoute · CamTune · CalQuick Suite</span>
@@ -481,7 +481,7 @@
         <li><strong>UI Size (This Monitor):</strong> Active monitor label, <code>[ − ] 100% [ + ]</code> stepper, and presets (<code>100% Normal</code>, <code>125% Touch</code>, <code>145% Large</code>) spanning <code>85%–160%</code>.</li>
         <li><strong>Appearance (Theme Sync):</strong> Header displays <code>APPEARANCE</code> + live <code>Windows Dark</code> / <code>Windows Light</code> tag above <code>Auto | Dark | Light</code>.</li>
         <li><strong>Utility Row:</strong> <em>Reset Position &amp; Size</em> and <em>Quit App</em> (<code>BrushError</code>).</li>
-        <li><strong>Version Line:</strong> Centered below everything else, also inside PopDeck: <code>TimePulse version 1.4.1</code> (<code>10.5 px</code>, <code>BrushTextSecondary</code>). It is read from the running program, so it always tells which version is open.</li>
+        <li><strong>Version Line:</strong> Centered below everything else, also inside PopDeck: <code>TimePulse version 1.4.2</code> (<code>10.5 px</code>, <code>BrushTextSecondary</code>). It is read from the running program, so it always tells which version is open.</li>
       </ul>
     </section>
 
@@ -873,6 +873,13 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td><code>v1.11</code></td>
+              <td>2027-01-02</td>
+              <td>
+                <strong>Ctrl + and Ctrl − change the UI size by 10%</strong> (App <code>v1.4.2</code>), like the buttons in Settings and all other apps of the suite; before, it was 5%. The message says “UI Size”. Typing <code>}</code> or <code>~</code> with <kbd>AltGr</kbd> no longer changes the size.
+              </td>
+            </tr>
             <tr>
               <td><code>v1.10</code></td>
               <td>2027-01-02</td>
